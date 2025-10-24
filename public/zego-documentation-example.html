@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Zego Express Video Call - Documentation Example</title>
+    <style type="text/css">
+        * {
+            font-family: sans-serif;
+        }
+
+        h1,
+        h4 {
+            text-align: center;
+        }
+
+        #local-video, #remote-video {
+            width: 400px;
+            height: 300px;
+            border: 1px solid #dfdfdf;
+        }
+
+        #local-video {
+            position: relative;
+            margin: 0 auto;
+            display: block;
+        }
+
+        #remote-video {
+            display: flex;
+            margin: auto;
+            position: relative !important;
+        }
+
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .controls button {
+            margin: 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .status {
+            text-align: center;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>
+        Zego RTC Video Call - Documentation Example
+    </h1>
+
+    <div class="status" id="status">Status: Initializing...</div>
+
+    <div class="controls">
+        <button onclick="checkSystemRequirements()">Check System Requirements</button>
+        <button onclick="joinRoom()">Join Room</button>
+        <button onclick="startPublishing()">Start Publishing</button>
+        <button onclick="stopPublishing()">Stop Publishing</button>
+        <button onclick="leaveRoom()">Leave Room</button>
+    </div>
+
+    <h4>Local video</h4>
+    <div id="local-video"></div>
+    
+    <h4>Remote video</h4>
+    <div id="remote-video"></div>
+
+    <div id="system-requirements" style="margin: 20px; text-align: center;"></div>
+
+    <!-- Include the ZegoExpressEngine SDK -->
+    <script src="https://unpkg.com/zego-express-engine-webrtc@3.10.0/index.js"></script>
+    
+    <script>
+        // ZEGO Configuration - Replace with your actual credentials
+        let appID = 517562562; // Your App ID from ZEGO Console
+        let server = ""; // Server URL (usually empty for web)
+
+        // Instance initialization - FROM DOCUMENTATION
+        const zg = new ZegoExpressEngine(appID, server);
+
+        // Global variables
+        let roomID = 'test_room_' + Date.now();
+        let userID = 'user_' + Date.now();
+        let userName = 'Test User';
+        let localStream = null;
+        let streamID = null;
+
+        // Update status
+        function updateStatus(message) {
+            document.getElementById('status').textContent = 'Status: ' + message;
+            console.log('Status:', message);
+        }
+
+        // Room status update callback - FROM DOCUMENTATION
+        zg.on('roomStateChanged', (roomID, reason, errorCode, extendData) => {
+            console.log('Room state changed:', { roomID, reason, errorCode });
+            if (reason == 'LOGINING') {
+                updateStatus('Logging in...');
+            } else if (reason == 'LOGINED') {
+                updateStatus('Logged in successfully');
+                // Only after a user successfully logs in to a room can `startPublishingStream` and `startPlayingStream` be called
+            } else if (reason == 'LOGIN_FAILED') {
+                updateStatus('Login failed');
+            } else if (reason == 'RECONNECTING') {
+                updateStatus('Reconnecting...');
+            } else if (reason == 'RECONNECTED') {
+                updateStatus('Reconnected');
+            } else if (reason == 'RECONNECT_FAILED') {
+                updateStatus('Reconnection failed');
+            } else if (reason == 'KICKOUT') {
+                updateStatus('Kicked out of room');
+            } else if (reason == 'LOGOUT') {
+                updateStatus('Logged out');
+            } else if (reason == 'LOGOUT_FAILED') {
+                updateStatus('Logout failed');
+            }
+        });
+
+        // Notification of users joining or leaving a room - FROM DOCUMENTATION
+        zg.on('roomUserUpdate', (roomID, updateType, userList) => {
+            if (updateType == 'ADD') {
+                for (var i = 0; i < userList.length; i++) {
+                    console.log(userList[i]['userID'], 'joins the room:', roomID);
+                }
+            } else if (updateType == 'DELETE') {
+                for (var i = 0; i < userList.length; i++) {
+                    console.log(userList[i]['userID'], 'leaves the room:', roomID);
+                }
+            }
+        });
+
+        // Stream update callback - FROM DOCUMENTATION
+        zg.on('roomStreamUpdate', async (roomID, updateType, streamList, extendedData) => {
+            console.log('Room stream update:', { roomID, updateType, streamList });
+            if (updateType == 'ADD') {
+                // When streams are added, play them - FROM DOCUMENTATION
+                for (var i = 0; i < streamList.length; i++) {
+                    const streamID = streamList[i].streamID;
+                    console.log('Playing stream:', streamID);
+                    
+                    // Start playing the remote stream
+                    const remoteStream = await zg.startPlayingStream(streamID);
+                    
+                    // Create a media stream player object to play remote media streams
+                    const remoteView = zg.createRemoteStreamView(remoteStream);
+                    // Mount the player to the page
+                    remoteView.play("remote-video");
+                }
+            } else if (updateType == 'DELETE') {
+                // When streams are deleted, stop playing them - FROM DOCUMENTATION
+                for (var i = 0; i < streamList.length; i++) {
+                    const streamID = streamList[i].streamID;
+                    console.log('Stopping stream:', streamID);
+                    zg.stopPlayingStream(streamID);
+                }
+            }
+        });
+
+        // Publisher state update - FROM DOCUMENTATION
+        zg.on('publisherStateUpdate', result => {
+            var state = result['state'];
+            var streamID = result['streamID'];
+            var errorCode = result['errorCode'];
+            var extendedData = result['extendedData'];
+            
+            if (state == 'PUBLISHING') {
+                console.log('Successfully published an audio and video stream:', streamID);
+            } else if (state == 'NO_PUBLISH') {
+                console.log('No audio and video stream published');
+            } else if (state == 'PUBLISH_REQUESTING') {
+                console.log('Requesting to publish an audio and video stream:', streamID);
+            }
+            console.log('Error code:', errorCode, ' Extra info:', extendedData);
+        });
+
+        // Player state update - FROM DOCUMENTATION
+        zg.on('playerStateUpdate', result => {
+            var state = result['state'];
+            var streamID = result['streamID'];
+            var errorCode = result['errorCode'];
+            var extendedData = result['extendedData'];
+            
+            if (state == 'PLAYING') {
+                console.log('Successfully played an audio and video stream:', streamID);
+            } else if (state == 'NO_PLAY') {
+                console.log('No audio and video stream played');
+            } else if (state == 'PLAY_REQUESTING') {
+                console.log('Requesting to play an audio and video stream:', streamID);
+            }
+            console.log('Error code:', errorCode, ' Extra info:', extendedData);
+        });
+
+        // Quality callbacks - FROM DOCUMENTATION
+        zg.on('publishQualityUpdate', (streamID, stats) => {
+            console.log('Publish quality callback for stream', streamID, stats);
+        });
+
+        zg.on('playQualityUpdate', (streamID, stats) => {
+            console.log('Play quality callback for stream', streamID, stats);
+        });
+
+        // Check system requirements - FROM DOCUMENTATION
+        async function checkSystemRequirements() {
+            try {
+                const result = await zg.checkSystemRequirements();
+                console.log('System requirements check result:', result);
+                
+                document.getElementById('system-requirements').innerHTML = `
+                    <h4>System Requirements Check</h4>
+                    <p><strong>WebRTC:</strong> ${result.webRTC ? '✓ Supported' : '✗ Not Supported'}</p>
+                    <p><strong>Camera:</strong> ${result.camera ? '✓ Available' : '✗ Not Available'}</p>
+                    <p><strong>Microphone:</strong> ${result.microphone ? '✓ Available' : '✗ Not Available'}</p>
+                    <p><strong>H264 Codec:</strong> ${result.videoCodec.H264 ? '✓ Supported' : '✗ Not Supported'}</p>
+                    <p><strong>Screen Sharing:</strong> ${result.screenSharing ? '✓ Supported' : '✗ Not Supported'}</p>
+                `;
+                
+                updateStatus('System requirements checked');
+            } catch (error) {
+                console.error('Failed to check system requirements:', error);
+                updateStatus('System check failed');
+            }
+        }
+
+        // Join room function - FROM DOCUMENTATION
+        async function joinRoom() {
+            try {
+                updateStatus('Joining room...');
+                
+                // Generate token (in production, get this from your backend)
+                const token = ""; // Leave empty for testing, or implement token generation
+                
+                // Login to room with user update enabled - FROM DOCUMENTATION
+                const result = await zg.loginRoom(roomID, token, { userID, userName: userID }, { userUpdate: true });
+                
+                if (result) {
+                    console.log("Login success");
+                    updateStatus('Joined room successfully');
+                } else {
+                    throw new Error('Failed to join room');
+                }
+            } catch (error) {
+                console.error('Failed to join room:', error);
+                updateStatus('Failed to join room');
+            }
+        }
+
+        // Start publishing function - FROM DOCUMENTATION
+        async function startPublishing() {
+            try {
+                updateStatus('Starting to publish...');
+                
+                // Create a stream and start the preview - FROM DOCUMENTATION
+                localStream = await zg.createZegoStream();
+                
+                // Preview the stream and mount the playback component to the page - FROM DOCUMENTATION
+                localStream.playVideo(document.querySelector("#local-video"), { enableAutoplayDialog: true });
+                
+                // Start to publish an audio and video stream - FROM DOCUMENTATION
+                streamID = new Date().getTime().toString();
+                const publishResult = zg.startPublishingStream(streamID, localStream);
+                
+                if (publishResult) {
+                    updateStatus('Publishing stream');
+                    console.log('Started publishing stream:', streamID);
+                } else {
+                    throw new Error('Failed to start publishing');
+                }
+                
+            } catch (error) {
+                console.error('Failed to start publishing:', error);
+                updateStatus('Failed to start publishing');
+            }
+        }
+
+        // Stop publishing function - FROM DOCUMENTATION
+        function stopPublishing() {
+            try {
+                if (streamID && localStream) {
+                    // Stop publishing stream - FROM DOCUMENTATION
+                    zg.stopPublishingStream(streamID);
+                    
+                    // Destroy stream - FROM DOCUMENTATION
+                    zg.destroyStream(localStream);
+                    
+                    // Clear local video preview
+                    const localVideo = document.querySelector("#local-video");
+                    if (localVideo) {
+                        localVideo.innerHTML = '';
+                    }
+                    
+                    localStream = null;
+                    streamID = null;
+                    updateStatus('Stopped publishing');
+                    console.log('Stopped publishing stream');
+                }
+            } catch (error) {
+                console.error('Failed to stop publishing:', error);
+                updateStatus('Failed to stop publishing');
+            }
+        }
+
+        // Leave room function - FROM DOCUMENTATION
+        function leaveRoom() {
+            try {
+                // Stop publishing first if active
+                if (streamID) {
+                    stopPublishing();
+                }
+                
+                // Logout from room - FROM DOCUMENTATION
+                zg.logoutRoom(roomID);
+                
+                updateStatus('Left room');
+                console.log('Left room:', roomID);
+            } catch (error) {
+                console.error('Failed to leave room:', error);
+                updateStatus('Failed to leave room');
+            }
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            updateStatus('Ready to start');
+            console.log('ZegoExpressEngine initialized with AppID:', appID);
+        };
+
+        // Cleanup on page unload - FROM DOCUMENTATION
+        window.onbeforeunload = function() {
+            if (zg) {
+                if (streamID) {
+                    stopPublishing();
+                }
+                if (roomID) {
+                    zg.logoutRoom(roomID);
+                }
+                zg.destroyEngine();
+            }
+        };
+    </script>
+</body>
+
+</html>

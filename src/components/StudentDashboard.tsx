@@ -1,0 +1,535 @@
+"use client";
+import React from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+    Upload,
+    Edit,
+    Building2,
+    Briefcase,
+    Send,
+    CheckCircle,
+    Trophy,
+    X,
+    Download,
+    ChevronRight,
+    Filter,
+    Star,
+    HelpCircle,
+    Menu,
+    Home,
+    FileText,
+    MessageSquare,
+    BarChart3,
+    LogOut,
+    ChevronLeft,
+    Users,
+    Calendar,
+    Target,
+    TrendingUp,
+    Clock,
+    Award,
+    Brain,
+    Zap,
+    Mail,
+    Phone,
+    MapPin,
+    GraduationCap,
+    Shield,
+    Activity
+} from 'lucide-react'
+
+interface TPOAnnouncement {
+    _id: string;
+    title: string;
+    content: string;
+    category: string;
+    priority: string;
+    createdAt: string;
+    createdBy: {
+        name: string;
+        email: string;
+    };
+}
+
+interface Interview {
+    id: string
+    type: string
+    company: string
+    position: string
+    date: string
+    time: string
+}
+
+const AIDashboard = () => {
+    const [showReportModal, setShowReportModal] = useState(false);
+    const [interviewId, setInterviewId] = useState('');
+    const [downloading, setDownloading] = useState(false);
+    const [tpoJobs, setTpoJobs] = useState<TPOAnnouncement[]>([]);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [currentPage, setCurrentPage] = useState('dashboard');
+    const router = useRouter();
+
+    useEffect(() => {
+        const fetchTPOJobs = async () => {
+            try {
+                const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2ODljOGI0NTIwYjBhOTMwN2IyMTNiODIiLCJlbWFpbCI6InNvdXJhdm1pdHJhLm1haWxAZ21haWwuY29tIiwidXNlcm5hbWUiOiJzbV9pMnBsIiwicm9sZSI6ImNhbmRpZGF0ZSIsImNvbGxlZ2VOYW1lIjpudWxsLCJpYXQiOjE3NTYzMTU3OTIsImV4cCI6MTc1NjkyMDU5Mn0.MjiT44csT13IJEO1KvJJdQ8L8z0yorAlnASk6W-PmJw";
+                const res = await fetch("http://localhost:8000/api/tpo/student/announcements", {
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+                const data = await res.json();
+                setTpoJobs(data?.data?.docs || []);
+            } catch (err) {
+                console.error("Error fetching TPO jobs:", err);
+            }
+        };
+
+        fetchTPOJobs();
+    }, []);
+
+    const handleLogout = () => {
+        router.push('/login');
+    }
+
+    const navigateToPage = (href: string) => {
+        router.push(href);
+    }
+
+    const sidebarItems = [
+        { id: 'dashboard', label: 'Candidate Dashboard', icon: Home, href: '/' },
+        { id: 'ats-resume', label: 'ATS Resume', icon: FileText, href: '/atscv' },
+        { id: 'content-generation', label: 'Content Generation', icon: MessageSquare, href: '/content-generation' },
+        { id: 'ai-interview', label: 'AI Interview', icon: Brain, href: '/welcome' },
+    { id: 'interview-reports', label: 'Interview Reports', icon: BarChart3, href: '/reports', modal: true },
+    ]
+
+    // Map services to sidebarItems for href
+    const servicesUsed = [
+        {
+            name: 'ATS Resume Builder',
+            icon: FileText,
+            description: 'Optimized resume for ATS systems',
+            lastUsed: '3 days ago',
+            status: 'Active',
+            color: 'from-blue-500 to-blue-600',
+            href: '/atscv',
+        },
+        {
+            name: 'Content Generation',
+            icon: MessageSquare,
+            description: 'AI-powered cover letters & emails',
+            lastUsed: '1 week ago',
+            status: 'Active',
+            color: 'from-green-500 to-green-600',
+            href: '/content-generation',
+        },
+        {
+            name: 'AI Interview Practice',
+            icon: Brain,
+            description: 'Mock interviews with AI feedback',
+            lastUsed: '2 days ago',
+            status: 'Active',
+            color: 'from-purple-500 to-purple-600',
+            href: '/welcome',
+        },
+        {
+            name: 'Interview Analytics',
+            icon: BarChart3,
+            description: 'Performance tracking & insights',
+            lastUsed: '5 days ago',
+            status: 'Active',
+            color: 'from-orange-500 to-orange-600',
+            href: '/reports',
+        }
+    ];
+
+    const renderDashboardHome = () => (
+        <div className="max-w-6xl mx-auto space-y-8">
+            {/* Profile Header Card */}
+            <Card className="bg-white/30 backdrop-blur-xl border-white/40 shadow-2xl overflow-hidden">
+                <div className="relative">
+                    {/* Background Pattern */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-orange-400/20 to-yellow-400/20"></div>
+                    
+                    <CardContent className="relative p-8">
+                        <div className="flex flex-col md:flex-row items-center gap-8">
+                            {/* Profile Image */}
+                            <div className="relative">
+                                <div className="w-32 h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
+                                    <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
+                                        SJ
+                                    </div>
+                                </div>
+                                <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
+                                    <CheckCircle className="w-5 h-5 text-white" />
+                                </div>
+                            </div>
+
+                            {/* Profile Info */}
+                            <div className="flex-1 text-center md:text-left">
+                                <h1 className="text-3xl font-bold text-orange-900 mb-2">Sarah Johnson</h1>
+                                <p className="text-xl text-orange-800 mb-4 flex items-center justify-center md:justify-start gap-2">
+                                    <GraduationCap className="w-5 h-5" />
+                                    B.Tech, Computer Science Engineering
+                                </p>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                    <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                        <Mail className="w-4 h-4" />
+                                        <span className="text-sm">sarah.johnson@college.edu</span>
+                                    </div>
+                                    <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                        <Phone className="w-4 h-4" />
+                                        <span className="text-sm">+91 98765 43210</span>
+                                    </div>
+                                    <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                        <MapPin className="w-4 h-4" />
+                                        <span className="text-sm">Mumbai, India</span>
+                                    </div>
+                                </div>
+
+                                {/* Quick Stats */}
+                                <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                                    <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-3 py-1">
+                                        <Trophy className="w-4 h-4 mr-1" />
+                                        CGPA: 8.7
+                                    </Badge>
+                                    <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-3 py-1">
+                                        <Calendar className="w-4 h-4 mr-1" />
+                                        2025 Graduate
+                                    </Badge>
+                                    <Badge variant="secondary" className="bg-green-100/60 text-green-800 px-3 py-1">
+                                        <Shield className="w-4 h-4 mr-1" />
+                                        Verified Profile
+                                    </Badge>
+                                </div>
+                            </div>
+
+                            {/* Action Buttons */}
+                            <div className="flex flex-col gap-3">
+                                <Button className="bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">
+                                    <Edit className="w-4 h-4 mr-2" />
+                                    Edit Profile
+                                </Button>
+                                <Button variant="outline" className="border-orange-300 text-orange-700 hover:bg-orange-50/50">
+                                    <Download className="w-4 h-4 mr-2" />
+                                    Download CV
+                                </Button>
+                            </div>
+                        </div>
+                    </CardContent>
+                </div>
+            </Card>
+
+            {/* Services Used Section - Tabs */}
+            <Card className="bg-white/30 backdrop-blur-xl border-white/40 shadow-2xl">
+                <CardHeader className="pb-6">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center shadow-lg">
+                            <Zap className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-2xl text-orange-900">Services Utilized</CardTitle>
+                            <CardDescription className="text-orange-700">
+                                Track your journey with our AI-powered placement tools
+                            </CardDescription>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <ServicesTabs services={servicesUsed} navigateToPage={navigateToPage} openReportModal={() => setShowReportModal(true)} />
+                </CardContent>
+            </Card>
+
+            
+        </div>
+    )
+
+// Tabs component for services
+function ServicesTabs({ services, navigateToPage, openReportModal }) {
+    const [activeTab, setActiveTab] = useState(0);
+    // Add openReportModal prop
+    return (
+        <div>
+            <div className="flex border-b border-orange-200 mb-4">
+                {services.map((service: any, idx: number) => (
+                    <button
+                        key={service.name}
+                        className={`px-6 py-2 font-medium text-orange-900 transition-all duration-200 focus:outline-none ${activeTab === idx ? 'border-b-4 border-orange-500 bg-white/50' : 'hover:bg-orange-100/40'}`}
+                        onClick={() => setActiveTab(idx)}
+                    >
+                        <span className="flex items-center gap-2">
+                            {React.createElement(service.icon, { className: "w-5 h-5" })}
+                            {service.name}
+                        </span>
+                    </button>
+                ))}
+            </div>
+            <div className="p-6 bg-white/40 rounded-xl shadow-lg border border-white/50">
+                <div className="flex items-start gap-4">
+                    <div className={`w-12 h-12 bg-gradient-to-br ${services[activeTab].color} rounded-lg flex items-center justify-center shadow-lg`}>
+                        {React.createElement(services[activeTab].icon, { className: "w-6 h-6 text-white" })}
+                    </div>
+                    <div className="flex-1">
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className="font-bold text-orange-900">{services[activeTab].name}</h3>
+                            <Badge variant="secondary" className="bg-green-100/60 text-green-700 text-xs">
+                                {services[activeTab].status}
+                            </Badge>
+                        </div>
+                        <p className="text-orange-700 text-sm mb-3 leading-relaxed">
+                            {services[activeTab].description}
+                        </p>
+                        <div className="flex items-center gap-2 text-xs text-orange-600">
+                            <Clock className="w-3 h-3" />
+                            <span>Last used: {services[activeTab].lastUsed}</span>
+                        </div>
+                    </div>
+                </div>
+                <div className="mt-6 flex justify-end">
+                    {services[activeTab].name === 'Interview Analytics' ? (
+                        <Button
+                            className="bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300"
+                            onClick={() => {
+                                if (typeof openReportModal === 'function') openReportModal();
+                            }}
+                        >
+                            Open Interview Report
+                        </Button>
+                    ) : (
+                        <Button
+                            className="bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300"
+                            onClick={() => navigateToPage(services[activeTab].href)}
+                        >
+                            Go to {services[activeTab].name}
+                        </Button>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-orange-300 via-amber-400 to-yellow-500 flex">
+            {/* Sidebar */}
+            <div className={`${sidebarCollapsed ? 'w-16' : 'w-64'} bg-white/20 backdrop-blur-xl border-r border-white/30 shadow-lg transition-all duration-300 flex flex-col`}>
+                {/* Logo & Toggle */}
+                <div className="p-4 border-b border-white/30 flex items-center justify-between">
+                    {!sidebarCollapsed && (
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-md">
+                                <span className="text-white font-bold text-lg">🎓</span>
+                            </div>
+                            <span className="font-bold text-orange-900">Candidate Portal</span>
+                        </div>
+                    )}
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                        className="hover:bg-white/20 text-orange-900"
+                    >
+                        {sidebarCollapsed ? <Menu className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+                    </Button>
+                </div>
+
+                {/* Navigation */}
+                <nav className="flex-1 p-4">
+                    <div className="space-y-2">
+                        {sidebarItems.map((item) => (
+                            <button
+                                key={item.id}
+                                onClick={() => {
+                                    if (item.id === 'dashboard') {
+                                        setCurrentPage('dashboard');
+                                    } else if (item.modal) {
+                                        setShowReportModal(true);
+                                    } else {
+                                        navigateToPage(item.href);
+                                    }
+                                }}
+                                className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 hover:bg-white/20 group ${
+                                    currentPage === item.id ? 'bg-white/30 border border-white/50 text-orange-900 shadow-md' : 'text-orange-800 hover:text-orange-900'
+                                }`}
+                            >
+                                <item.icon className={`w-5 h-5 transition-transform duration-200 ${
+                                    currentPage === item.id ? 'text-orange-700' : 'text-orange-600'
+                                }`} />
+                                {!sidebarCollapsed && (
+                                    <span className="font-medium">
+                                        {item.label}
+                                    </span>
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                </nav>
+
+                {/* Logout */}
+                <div className="p-4 border-t border-white/30">
+                    <button
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 hover:bg-red-100/30 text-orange-800 hover:text-red-700 group"
+                    >
+                        <LogOut className="w-5 h-5 text-orange-600 group-hover:text-red-600 transition-colors duration-200" />
+                        {!sidebarCollapsed && (
+                            <span className="font-medium">
+                                Logout
+                            </span>
+                        )}
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Content */}
+            <div className="flex-1 flex flex-col">
+                {/* Header */}
+                <header className="bg-white/20 backdrop-blur-md border-b border-white/30 px-6 py-4 shadow-sm">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h1 className="text-2xl font-bold text-orange-900">
+                                Candidate Dashboard
+                            </h1>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                onClick={handleLogout}
+                                className="bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md hover:shadow-lg hover:scale-105 transition-all duration-300 px-6"
+                            >
+                                Logout
+                            </Button>
+                        </div>
+                    </div>
+                </header>
+
+                {/* Content */}
+                <main className="flex-1 p-6 overflow-auto">
+                    {renderDashboardHome()}
+                </main>
+                {/* Interview Report Modal */}
+                {showReportModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                        <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md relative">
+                            <button
+                                className="absolute top-4 right-4 text-orange-600 hover:text-red-600"
+                                onClick={() => setShowReportModal(false)}
+                            >
+                                <X className="w-6 h-6" />
+                            </button>
+                            <h2 className="text-2xl font-bold text-orange-900 mb-4 flex items-center gap-2">
+                                <BarChart3 className="w-6 h-6 text-orange-500" /> Interview Report
+                            </h2>
+                            <div className="mb-6">
+                                <label className="block text-orange-800 font-medium mb-2">Enter Interview ID</label>
+                                <input
+                                    type="text"
+                                    value={interviewId}
+                                    onChange={e => setInterviewId(e.target.value)}
+                                    className="w-full border border-orange-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                                    placeholder="Interview ID"
+                                />
+                            </div>
+                            {/* <Button
+                                className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-md hover:shadow-xl transition-all duration-300"
+                                disabled={!interviewId || downloading}
+                                onClick={async () => {
+                                    setDownloading(true);
+                                    // Simulate download (replace with real API call)
+                                    setTimeout(() => {
+                                        setDownloading(false);
+                                        setShowReportModal(false);
+                                        // Show download success (replace with real download logic)
+                                        alert('Report PDF downloaded for Interview ID: ' + interviewId);
+                                        setInterviewId('');
+                                    }, 1500);
+                                }}
+                            >
+                                {downloading ? 'Downloading...' : 'Download Report PDF'}
+                            </Button> */}
+
+
+                            
+                            
+                            <Button
+                            className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-md hover:shadow-xl transition-all duration-300"
+                            disabled={!interviewId || downloading}
+                            onClick={async () => {
+                                if (!interviewId) return;
+                                try {
+                                setDownloading(true);
+
+                                const response = await fetch(
+                                    `https://node.skillara.asia/api/users/reports/${interviewId}/download`,
+                                    {
+                                    method: "GET",
+                                    headers: {
+                                        Authorization: `Bearer ${localStorage.getItem("token")}`, // if using JWT
+                                    },
+                                    }
+                                );
+
+                                if (!response.ok) {
+                                    throw new Error("Failed to download report");
+                                }
+
+                                // Convert response into blob
+                                const blob = await response.blob();
+
+                                // Create temporary download link
+                                const url = window.URL.createObjectURL(blob);
+                                const a = document.createElement("a");
+                                a.href = url;
+
+                                // Extract filename from response headers or fallback
+                                const contentDisposition = response.headers.get("content-disposition");
+                                let fileName = "report.pdf";
+                                if (contentDisposition) {
+                                    const match = contentDisposition.match(/filename="(.+)"/);
+                                    if (match?.[1]) {
+                                    fileName = match[1];
+                                    }
+                                }
+                                a.download = fileName;
+                                document.body.appendChild(a);
+                                a.click();
+
+                                // Cleanup
+                                a.remove();
+                                window.URL.revokeObjectURL(url);
+
+                                setShowReportModal(false);
+                                setInterviewId("");
+                                } catch (error) {
+                                alert("Error downloading report: ");
+                                } finally {
+                                setDownloading(false);
+                                }
+                            }}
+                            >
+                            {downloading ? "Downloading..." : "Download Report PDF"}
+                            </Button>
+
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Help Button */}
+            <div className="fixed bottom-6 right-6">
+                <Button className="rounded-full w-12 h-12 bg-blue-500/70 hover:bg-blue-600/80 backdrop-blur-sm shadow-xl hover:shadow-2xl hover:scale-110 transition-all duration-300 group border-0">
+                    <HelpCircle className="w-5 h-5 text-white group-hover:scale-110 group-hover:rotate-12 transition-all duration-300" />
+                </Button>
+            </div>
+        </div>
+    )
+}
+
+export default AIDashboard

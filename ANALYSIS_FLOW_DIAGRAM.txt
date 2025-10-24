@@ -1,0 +1,94 @@
+INTERVIEW ANALYSIS FLOW DIAGRAM
+================================
+
+┌─────────────────────────────────────────────────────────────────┐
+│                    DURING INTERVIEW (Live)                     │
+├─────────────────────────────────────────────────────────────────┤
+│  WebRTC Session Active                                         │
+│  ├── Real-time speech-to-speech communication                  │
+│  ├── Context preserved in conversation history                 │
+│  ├── "modalities": ["audio"] for streaming                     │
+│  └── No analysis during live conversation                      │
+└─────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    INTERVIEW END TRIGGER                       │
+├─────────────────────────────────────────────────────────────────┤
+│  isEnding = true                                               │
+│  ├── Stop recording and media streams                          │
+│  ├── Trigger analysis before disconnecting                     │
+│  └── Show analysis progress UI                                 │
+└─────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    ANALYSIS REQUEST                            │
+├─────────────────────────────────────────────────────────────────┤
+│  response.create with:                                         │
+│  ├── "conversation": "none" (out-of-band)                     │
+│  ├── Custom analysis instructions                              │
+│  ├── "output_modalities": ["tool"] for structured JSON        │
+│  └── Comprehensive analysis tool schema                        │
+└─────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    ANALYSIS PROCESSING                         │
+├─────────────────────────────────────────────────────────────────┤
+│  Model analyzes complete conversation context                  │
+│  ├── Audio Analysis (7 metrics)                               │
+│  │   ├── Pronunciation, Diction, Intonation                   │
+│  │   ├── Communication Clarity, Tone                          │
+│  │   └── Pitch, Rhythm                                        │
+│  ├── Speech-to-Text Analysis (7 metrics)                      │
+│  │   ├── Grammar, Vocabulary, Problem Solving                 │
+│  │   ├── Analytical Thinking, Cognitive Ability               │
+│  │   └── Technical Knowledge, Communication Effectiveness     │
+│  └── Overall scoring and detailed feedback                    │
+└─────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    RESULTS HANDLING                            │
+├─────────────────────────────────────────────────────────────────┤
+│  Tool call response received                                   │
+│  ├── Parse structured JSON data                                │
+│  ├── Save to localStorage with interview ID                    │
+│  ├── Update progress UI (100% complete)                       │
+│  └── Show success message                                      │
+└─────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    INTERVIEW COMPLETION                        │
+├─────────────────────────────────────────────────────────────────┤
+│  Disconnect WebRTC session                                     │
+│  ├── Navigate to Thank You page                               │
+│  ├── Analysis results available for display                   │
+│  └── Results can be retrieved later via localStorage          │
+└─────────────────────────────────────────────────────────────────┘
+
+KEY BENEFITS:
+=============
+✅ No context loss - uses complete conversation history
+✅ Real-time progress feedback during analysis
+✅ Comprehensive evaluation across multiple dimensions
+✅ Structured, actionable results
+✅ Persistent storage for later review
+✅ Out-of-band processing doesn't affect live conversation
+
+ERROR HANDLING:
+===============
+⚠️  30-second timeout if analysis takes too long
+⚠️  Graceful fallback if analysis fails
+⚠️  Error messages displayed to user
+⚠️  Interview still completes even if analysis fails
+
+DATA FLOW:
+==========
+1. Live Interview → Conversation History (WebRTC)
+2. Interview End → Analysis Request (out-of-band)
+3. Model Analysis → Structured JSON (tool call)
+4. Results → localStorage + UI Display
+5. Completion → Thank You page with results available

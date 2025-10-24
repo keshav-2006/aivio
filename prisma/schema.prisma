@@ -1,0 +1,69 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  role          String
+  identifier    String   @unique
+  password      String
+  resume        String?
+  instituteCode String?
+  companyName   String?
+  createdAt     DateTime @default(now())
+
+  postedJobs   JobPost[]     @relation("JobPoster")
+  applications Application[] // Applications by this user
+}
+
+model JobPost {
+  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
+  title               String
+  companyName         String
+  location            String
+  description         String
+  skillsRequired      String[]
+  applicationDeadline DateTime
+  applyLinkOrEmail    String
+  salaryBreakup       String
+  perks               String?
+  appointmentType     String
+  qualification       String
+  domain              String
+  postedById          String   @db.ObjectId
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  postedBy     User          @relation("JobPoster", fields: [postedById], references: [id], onDelete: Cascade)
+  applications Application[] // Applications received for this job
+}
+
+model Application {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  jobPostId String   @db.ObjectId
+  appliedAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobPost JobPost @relation(fields: [jobPostId], references: [id], onDelete: Cascade)
+}
+
+model Announcement {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  title      String
+  content    String // Detailed announcement content
+  noticeDate DateTime // Date of announcement
+  createdAt  DateTime @default(now())
+  tpoId      String // Reference to the TPO user
+}
