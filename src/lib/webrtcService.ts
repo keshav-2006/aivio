@@ -86,9 +86,12 @@ export class WebRTCService {
   private domain: string | null = null;
   private firstQuestion: string | null = null;
   private tokenRequestInProgress: boolean = false;
+  private cloudinaryUrls: string[] = []; // Store all Cloudinary URLs
 
   constructor() {
     this.sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    // Load existing Cloudinary URLs from localStorage
+    this.loadCloudinaryUrlsFromStorage();
   }
 
   async connect(domain?: string, forceRefresh = false): Promise<void> {
@@ -108,23 +111,26 @@ export class WebRTCService {
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
       });
 
-      // Set up audio element for remote audio (only if not already exists)
-      if (!this.remoteAudioElement) {
-        this.remoteAudioElement = document.createElement('audio');
-        this.remoteAudioElement.autoplay = true;
-        this.remoteAudioElement.style.display = 'none';
-        document.body.appendChild(this.remoteAudioElement);
-      }
+      // Audio element disabled for silent mode - audio will be played via Drive by Audio
+      // if (!this.remoteAudioElement) {
+      //   this.remoteAudioElement = document.createElement('audio');
+      //   this.remoteAudioElement.autoplay = true;
+      //   this.remoteAudioElement.style.display = 'none';
+      //   document.body.appendChild(this.remoteAudioElement);
+      // }
 
-      // Handle remote audio track
+      // Handle remote audio track - DISABLED for silent mode (Cloudinary + Drive by Audio)
       this.pc.ontrack = (event) => {
-        console.log('Received remote audio track');
-        if (this.remoteAudioElement) {
-          this.remoteAudioElement.srcObject = event.streams[0];
-        }
+        console.log('📢 [WEBRTC] Received remote audio track (NOT PLAYING - silent mode enabled)');
+        // Don't play the audio - let Cloudinary + Drive by Audio handle it
+        // if (this.remoteAudioElement) {
+        //   this.remoteAudioElement.srcObject = event.streams[0];
+        // }
+        
+        // Still emit the event but without playing
         this.emit('system', {
           status: 'connected',
-          message: 'Audio connection established'
+          message: 'Audio connection established (silent mode)'
         });
       };
 
@@ -387,6 +393,10 @@ export class WebRTCService {
 
         case 'response.done':
           console.log('Response done:', message.response);
+          
+          // NOTE: TTS conversion now happens in response.output_audio_transcript.done
+          // to get the transcript faster without waiting for the full response.done
+          
           // Check if this is an analysis response
           if (message.response && message.response.metadata && 
               message.response.metadata.response_purpose === 'interview_analysis') {
@@ -479,7 +489,13 @@ export class WebRTCService {
 
         case 'response.output_audio_transcript.done':
           // Handle AI audio transcription completion
-          console.log('📝 [BROWSER & TERMINAL] AI audio transcription completed:', message);
+          console.log('📝 [BROWSER & TERMINAL] AI audio transcription completed:', {
+            transcript: message.transcript?.substring(0, 100) + '...',
+            response_id: message.response_id,
+            transcriptLength: message.transcript?.length
+          });
+          
+          // Emit the event for other listeners
           if (message.transcript) {
             this.emit('response_output_audio_transcript_done', {
               transcript: message.transcript,
@@ -488,6 +504,27 @@ export class WebRTCService {
               response_id: message.response_id,
               item_id: message.item_id
             });
+            
+            // Convert transcript to audio using OpenAI TTS and upload to Cloudinary
+            console.log('🎵 [WEBRTC] Converting transcript from response.output_audio_transcript.done to audio:', {
+              responseId: message.response_id,
+              transcript: message.transcript.substring(0, 100) + '...',
+              transcriptLength: message.transcript.length
+            });
+            
+            this.convertTranscriptToAudio(message.transcript, message.response_id)
+              .then((cloudinaryUrl) => {
+                if (cloudinaryUrl) {
+                  console.log('✅ [WEBRTC] Transcript converted to audio and uploaded to Cloudinary:', {
+                    url: cloudinaryUrl,
+                    responseId: message.response_id,
+                    totalStoredUrls: this.cloudinaryUrls.length
+                  });
+                }
+              })
+              .catch((error) => {
+                console.error('❌ [WEBRTC] Failed to convert transcript to audio:', error);
+              });
           }
           break;
 
@@ -915,6 +952,186 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
     return btoa(binary);
   }
 
+  /**
+   * Load Cloudinary URLs from localStorage
+   */
+  private loadCloudinaryUrlsFromStorage(): void {
+    try {
+      const storedUrls = localStorage.getItem('cloudinary_urls');
+      if (storedUrls) {
+        this.cloudinaryUrls = JSON.parse(storedUrls);
+        console.log('📂 [WEBRTC] Loaded Cloudinary URLs from localStorage:', {
+          count: this.cloudinaryUrls.length,
+          urls: this.cloudinaryUrls
+        });
+      } else {
+        this.cloudinaryUrls = [];
+        console.log('📂 [WEBRTC] No existing Cloudinary URLs in localStorage');
+      }
+    } catch (error) {
+      console.error('❌ [WEBRTC] Failed to load Cloudinary URLs from localStorage:', error);
+      this.cloudinaryUrls = [];
+    }
+  }
+
+  /**
+   * Save Cloudinary URLs to localStorage
+   */
+  private saveCloudinaryUrlsToStorage(): void {
+    try {
+      localStorage.setItem('cloudinary_urls', JSON.stringify(this.cloudinaryUrls));
+      console.log('💾 [WEBRTC] Saved Cloudinary URLs to localStorage:', {
+        count: this.cloudinaryUrls.length,
+        latestUrl: this.cloudinaryUrls[this.cloudinaryUrls.length - 1]
+      });
+    } catch (error) {
+      console.error('❌ [WEBRTC] Failed to save Cloudinary URLs to localStorage:', error);
+    }
+  }
+
+  /**
+   * Add a new Cloudinary URL to the array and localStorage
+   */
+  private addCloudinaryUrl(url: string, responseId: string): void {
+    this.cloudinaryUrls.push(url);
+    this.saveCloudinaryUrlsToStorage();
+    
+    console.log('📎 [WEBRTC] Added new Cloudinary URL:', {
+      url,
+      responseId,
+      totalCount: this.cloudinaryUrls.length,
+      allUrls: this.cloudinaryUrls
+    });
+  }
+
+  /**
+   * Get all stored Cloudinary URLs
+   */
+  public getCloudinaryUrls(): string[] {
+    return [...this.cloudinaryUrls]; // Return a copy
+  }
+
+  /**
+   * Clear all stored Cloudinary URLs
+   */
+  public clearCloudinaryUrls(): void {
+    this.cloudinaryUrls = [];
+    localStorage.removeItem('cloudinary_urls');
+    console.log('🗑️ [WEBRTC] Cleared all Cloudinary URLs');
+  }
+
+  /**
+   * Convert transcript text to audio using OpenAI TTS and upload to Cloudinary
+   */
+  private async convertTranscriptToAudio(transcript: string, responseId: string): Promise<string | null> {
+    try {
+      console.log('🎵 [WEBRTC] Converting transcript to audio with OpenAI TTS:', {
+        transcript: transcript.substring(0, 100) + '...',
+        responseId,
+        transcriptLength: transcript.length
+      });
+
+      // Call OpenAI TTS API
+      const response = await fetch('http://localhost:3001/api/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          text: transcript,
+          voice: 'alloy' // Use the same voice as the WebRTC response
+        })
+      });
+
+      console.log('📨 [WEBRTC] OpenAI TTS response received:', {
+        status: response.status,
+        statusText: response.statusText,
+        ok: response.ok,
+        contentType: response.headers.get('content-type')
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ [WEBRTC] OpenAI TTS API error:', {
+          status: response.status,
+          statusText: response.statusText,
+          errorText
+        });
+        throw new Error(`TTS API failed: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+
+      // Get the audio data as blob
+      const audioBlob = await response.blob();
+      console.log('🔊 [WEBRTC] TTS audio blob received:', {
+        size: audioBlob.size,
+        type: audioBlob.type
+      });
+
+      // Upload to Cloudinary via backend
+      const formData = new FormData();
+      formData.append('audio', audioBlob, `tts_response_${responseId}.mp3`);
+      formData.append('interview_id', localStorage.getItem('interview_id') || 'unknown');
+      formData.append('response_id', responseId);
+      formData.append('transcript', transcript);
+
+      console.log('🌐 [WEBRTC] Uploading TTS audio to Cloudinary...');
+
+      const uploadResponse = await fetch('http://localhost:3001/api/upload-ai-audio', {
+        method: 'POST',
+        body: formData
+      });
+
+      console.log('📨 [WEBRTC] Cloudinary upload response received:', {
+        status: uploadResponse.status,
+        statusText: uploadResponse.statusText,
+        ok: uploadResponse.ok
+      });
+
+      if (!uploadResponse.ok) {
+        const errorText = await uploadResponse.text();
+        console.error('❌ [WEBRTC] Cloudinary upload error:', {
+          status: uploadResponse.status,
+          statusText: uploadResponse.statusText,
+          errorText
+        });
+        throw new Error(`Cloudinary upload failed: ${uploadResponse.status} ${uploadResponse.statusText} - ${errorText}`);
+      }
+
+      const result = await uploadResponse.json();
+      console.log('📊 [WEBRTC] Cloudinary upload result:', result);
+
+      if (result.success) {
+        const cloudinaryUrl = result.data.secure_url;
+        
+        console.log('✅ [WEBRTC] TTS audio uploaded to Cloudinary successfully:', {
+          cloudinaryUrl,
+          publicId: result.data.public_id,
+          fileSize: result.data.bytes,
+          duration: result.data.duration,
+          responseId,
+          transcript: transcript.substring(0, 50) + '...'
+        });
+        
+        // Add URL to array and localStorage
+        this.addCloudinaryUrl(cloudinaryUrl, responseId);
+        
+        return cloudinaryUrl;
+      } else {
+        console.error('❌ [WEBRTC] Cloudinary upload returned failure:', result.message);
+        throw new Error(`Cloudinary upload failed: ${result.message}`);
+      }
+
+    } catch (error) {
+      console.error('❌ [WEBRTC] Failed to convert transcript to audio:', {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        responseId,
+        transcript: transcript.substring(0, 100) + '...'
+      });
+      return null;
+    }
+  }
+
   onMessage(type: string, handler: (message: WebRTCMessage) => void): void {
     // Prevent duplicate handlers
     if (this.messageHandlers.has(type)) {
@@ -952,10 +1169,11 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
       this.localStream = null;
     }
     
-    if (this.remoteAudioElement) {
-      this.remoteAudioElement.remove();
-      this.remoteAudioElement = null;
-    }
+    // Audio element cleanup disabled for silent mode
+    // if (this.remoteAudioElement) {
+    //   this.remoteAudioElement.remove();
+    //   this.remoteAudioElement = null;
+    // }
     
     this.messageHandlers.clear();
     this.reconnectAttempts = 0;

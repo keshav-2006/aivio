@@ -58,6 +58,40 @@ const ZegoSignatureGenerator: React.FC = () => {
   const [digitalHumansData, setDigitalHumansData] = useState<any>(null);
   const [digitalHumanDetails, setDigitalHumanDetails] = useState<DigitalHumanDetail[] | null>(null);
   const [timbresData, setTimbresData] = useState<any>(null);
+  const [streamTaskData, setStreamTaskData] = useState<any>(null);
+  const [streamTaskStatusData, setStreamTaskStatusData] = useState<any>(null);
+  const [stopStreamTaskData, setStopStreamTaskData] = useState<any>(null);
+  const [driveByAudioData, setDriveByAudioData] = useState<any>(null);
+  const [streamId, setStreamId] = useState<string>("test-stream-001");
+  const [videoWidth, setVideoWidth] = useState<string>("1080");
+  const [videoHeight, setVideoHeight] = useState<string>("1920");
+  const [taskId, setTaskId] = useState<string>("6a5898fa-3e1d-4a6f-b949-05f39f1c10cb");
+  const [audioUrl, setAudioUrl] = useState<string>("");
+  const [interruptMode, setInterruptMode] = useState<number>(0);
+  const [createdTaskIds, setCreatedTaskIds] = useState<string[]>([]);
+
+  // Helper functions for status display
+  const getStatusDisplay = (status: number): string => {
+    const statusMap: { [key: number]: string } = {
+      1: '🔄 Initializing',
+      2: '❌ Initialization Failed',
+      3: '🔴 Publishing Stream',
+      4: '⏹️ Stopping Stream',
+      5: '✅ Stream Stopped'
+    };
+    return statusMap[status] || '❓ Unknown Status';
+  };
+
+  const getStatusColor = (status: number): string => {
+    const colorMap: { [key: number]: string } = {
+      1: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+      2: 'bg-red-100 text-red-800 border-red-300',
+      3: 'bg-green-100 text-green-800 border-green-300',
+      4: 'bg-orange-100 text-orange-800 border-orange-300',
+      5: 'bg-gray-100 text-gray-800 border-gray-300'
+    };
+    return colorMap[status] || 'bg-gray-100 text-gray-800 border-gray-300';
+  };
 
   // Copy to clipboard helper
   const copyToClipboard = async (text: string, label: string) => {
@@ -343,12 +377,282 @@ const ZegoSignatureGenerator: React.FC = () => {
     }
   };
 
+  // Create Digital Human Stream Task
+  const createStreamTask = async () => {
+    setIsLoading(true);
+    try {
+      console.log('🎬 Creating Digital Human Stream Task...');
+      
+      const requestBody = {
+        digitalHumanId,
+        roomId,
+        streamId,
+        videoWidth: parseInt(videoWidth),
+        videoHeight: parseInt(videoHeight),
+        backgroundColor: '#00000000',
+        ttl: 86400,
+        assets: []
+      };
+      
+      const response = await fetch('http://localhost:3001/api/zego/create-stream-task', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
+      });
+      const data = await response.json();
+      
+      console.log('✅ Stream Task creation result:', data);
+      setStreamTaskData(data);
+      
+      // Auto-set taskId if stream task was created successfully
+      if (data.taskId) {
+        setTaskId(data.taskId);
+        // Track this task ID for bulk operations
+        setCreatedTaskIds(prev => [...prev, data.taskId]);
+      }
+      
+      toast({
+        title: "Stream Task Created Successfully",
+        description: data.taskId ? `Task ID: ${data.taskId}` : "Digital Human Stream Task created successfully",
+      });
+      
+    } catch (error) {
+      console.error('❌ Stream Task creation failed:', error);
+      toast({
+        title: "Stream Task Creation Failed",
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Get Digital Human Stream Task Status
+  const getStreamTaskStatus = async () => {
+    if (!taskId.trim()) {
+      toast({
+        title: "Missing Task ID",
+        description: "Please enter a Task ID!",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      console.log('📊 Getting Stream Task Status...');
+      
+      const response = await fetch(`http://localhost:3001/api/zego/stream-task/${taskId}/status`);
+      const data = await response.json();
+      
+      console.log('✅ Stream Task status result:', data);
+      setStreamTaskStatusData(data);
+      
+      toast({
+        title: "Stream Task Status Retrieved",
+        description: `Status: ${getStatusDisplay(data.stream_task?.status)}`,
+      });
+      
+    } catch (error) {
+      console.error('❌ Stream Task status failed:', error);
+      toast({
+        title: "Failed to Get Stream Task Status",
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Stop Digital Human Stream Task
+  const stopStreamTask = async () => {
+    if (!taskId.trim()) {
+      toast({
+        title: "Missing Task ID",
+        description: "Please enter a Task ID!",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      console.log('🛑 Stopping Stream Task...');
+      
+      const response = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ taskId })
+      });
+      const data = await response.json();
+      
+      console.log('✅ Stream Task stop result:', data);
+      setStopStreamTaskData(data);
+      
+      // Remove stopped task from tracked list
+      setCreatedTaskIds(prev => prev.filter(id => id !== taskId));
+      
+      toast({
+        title: "Stream Task Stopped Successfully",
+        description: `Task ${taskId} has been stopped`,
+      });
+      
+    } catch (error) {
+      console.error('❌ Stream Task stop failed:', error);
+      toast({
+        title: "Failed to Stop Stream Task",
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Stop All Stream Tasks
+  const stopAllStreamTasks = async () => {
+    const allTaskIds = [...createdTaskIds];
+    
+    // Also include the current taskId if it's not in the list
+    if (taskId.trim() && !allTaskIds.includes(taskId)) {
+      allTaskIds.push(taskId);
+    }
+
+    if (allTaskIds.length === 0) {
+      toast({
+        title: "No Tasks to Stop",
+        description: "No task IDs available to stop. Please create a stream task first or enter a Task ID manually.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    const stopResults: any[] = [];
+    
+    try {
+      console.log('🛑 Stopping all stream tasks...', allTaskIds);
+      
+      // Stop all tasks in parallel
+      const stopPromises = allTaskIds.map(async (id) => {
+        try {
+          const response = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ taskId: id })
+          });
+          const data = await response.json();
+          return { taskId: id, success: true, data };
+        } catch (error) {
+          return { taskId: id, success: false, error: (error as Error).message };
+        }
+      });
+
+      const results = await Promise.all(stopPromises);
+      stopResults.push(...results);
+      
+      console.log('✅ All stream tasks stop results:', stopResults);
+      setStopStreamTaskData({ bulkStop: true, results: stopResults });
+      
+      // Clear all tracked task IDs
+      setCreatedTaskIds([]);
+      
+      const successCount = stopResults.filter(r => r.success).length;
+      toast({
+        title: "Bulk Stop Operation Completed",
+        description: `${successCount} of ${stopResults.length} tasks stopped successfully`,
+      });
+      
+    } catch (error) {
+      console.error('❌ Bulk stream task stop failed:', error);
+      toast({
+        title: "Bulk Stop Failed",
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Drive Digital Human By Audio
+  const driveByAudio = async () => {
+    if (!taskId.trim()) {
+      toast({
+        title: "Missing Task ID",
+        description: "Please enter a Task ID!",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!audioUrl.trim()) {
+      toast({
+        title: "Missing Audio URL",
+        description: "Please enter an Audio URL!",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      console.log('🎵 Driving Digital Human by Audio...');
+      
+      const requestBody = {
+        taskId,
+        audioUrl,
+        interruptMode
+      };
+
+      const response = await fetch('http://localhost:3001/api/zego/drive-by-audio', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
+      });
+      const data = await response.json();
+      
+      console.log('✅ Drive by audio result:', data);
+      setDriveByAudioData(data);
+      
+      toast({
+        title: "Digital Human Driven by Audio",
+        description: `Drive ID: ${data.drive_task?.drive_id}`,
+      });
+      
+    } catch (error) {
+      console.error('❌ Drive by audio failed:', error);
+      toast({
+        title: "Failed to Drive Digital Human by Audio",
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Run all tests
   const runAllTests = async () => {
     await testSignatureGeneration();
     await generateToken();
     await testDigitalHumansAPI();
     await testTimbresAPI();
+    await createStreamTask();
+    // Only get status if we have a taskId (either from input or from created stream task)
+    if (taskId.trim()) {
+      await getStreamTaskStatus();
+    }
     await fetchAllDigitalHumanDetails();
   };
 
@@ -403,6 +707,62 @@ const ZegoSignatureGenerator: React.FC = () => {
                 placeholder="Enter Digital Human ID"
               />
             </div>
+            <div>
+              <Label htmlFor="streamId">Stream ID</Label>
+              <Input
+                id="streamId"
+                value={streamId}
+                onChange={(e) => setStreamId(e.target.value)}
+                placeholder="Enter Stream ID"
+              />
+            </div>
+            <div>
+              <Label htmlFor="videoDimensions">Video Dimensions</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={videoWidth}
+                  onChange={(e) => setVideoWidth(e.target.value)}
+                  placeholder="Width"
+                  className="w-1/2"
+                />
+                <Input
+                  value={videoHeight}
+                  onChange={(e) => setVideoHeight(e.target.value)}
+                  placeholder="Height"
+                  className="w-1/2"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="taskId">Task ID (for status check)</Label>
+              <Input
+                id="taskId"
+                value={taskId}
+                onChange={(e) => setTaskId(e.target.value)}
+                placeholder="Enter Task ID from created stream"
+              />
+            </div>
+            <div>
+              <Label htmlFor="audioUrl">Audio URL (MP3/WAV)</Label>
+              <Input
+                id="audioUrl"
+                value={audioUrl}
+                onChange={(e) => setAudioUrl(e.target.value)}
+                placeholder="Enter audio file URL (.mp3 or .wav)"
+              />
+            </div>
+            <div>
+              <Label htmlFor="interruptMode">Interrupt Mode</Label>
+              <select 
+                id="interruptMode"
+                value={interruptMode} 
+                onChange={(e) => setInterruptMode(Number(e.target.value))}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value={0}>0 - Queue (Wait for previous task)</option>
+                <option value={1}>1 - Interrupt (Execute immediately)</option>
+              </select>
+            </div>
           </div>
           
           <div className="space-y-2">
@@ -444,6 +804,24 @@ const ZegoSignatureGenerator: React.FC = () => {
                 🎵 Get Timbres
               </Button>
               <Button 
+                onClick={createStreamTask} 
+                disabled={isLoading || !digitalHumanId.trim() || !roomId.trim() || !streamId.trim()}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <TestTube className="w-4 h-4" />
+                🎬 Create Stream Task
+              </Button>
+              <Button 
+                onClick={getStreamTaskStatus} 
+                disabled={isLoading || !taskId.trim()}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <TestTube className="w-4 h-4" />
+                📊 Get Task Status
+              </Button>
+              <Button 
                 onClick={fetchAllDigitalHumanDetails} 
                 disabled={isLoading || !digitalHumansData?.data}
                 variant="outline"
@@ -463,6 +841,32 @@ const ZegoSignatureGenerator: React.FC = () => {
               >
                 <TestTube className="w-4 h-4" />
                 🎯 Get Details by ID
+              </Button>
+              <Button 
+                onClick={driveByAudio} 
+                disabled={isLoading || !taskId.trim() || !audioUrl.trim()}
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <TestTube className="w-4 h-4" />
+                🎵 Drive by Audio
+              </Button>
+              <Button 
+                onClick={stopStreamTask} 
+                disabled={isLoading || !taskId.trim()}
+                variant="destructive"
+                className="flex items-center gap-2"
+              >
+                <TestTube className="w-4 h-4" />
+                🛑 Stop Task
+              </Button>
+              <Button 
+                onClick={stopAllStreamTasks} 
+                disabled={isLoading}
+                variant="destructive"
+                className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white"
+              >
+                <TestTube className="w-4 h-4" />
+                🚫 Stop All Tasks ({createdTaskIds.length + (taskId && !createdTaskIds.includes(taskId) ? 1 : 0)})
               </Button>
               <Button 
                 onClick={runAllTests} 
@@ -882,6 +1286,329 @@ const ZegoSignatureGenerator: React.FC = () => {
                   </div>
                 </details>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Stream Task Results */}
+      {streamTaskData && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TestTube className="w-5 h-5" />
+              Digital Human Stream Task Results
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-center justify-between p-3 bg-blue-50 rounded">
+                  <Label className="font-medium">Task Status:</Label>
+                  <Badge variant={streamTaskData.success ? "default" : "destructive"} className={streamTaskData.success ? "bg-green-600" : ""}>
+                    {streamTaskData.success ? '✅ Created' : '❌ Failed'}
+                  </Badge>
+                </div>
+                {streamTaskData.taskId && (
+                  <div className="flex items-center justify-between p-3 bg-blue-50 rounded">
+                    <Label className="font-medium">Task ID:</Label>
+                    <Badge variant="outline" className="font-mono text-xs">{streamTaskData.taskId}</Badge>
+                  </div>
+                )}
+              </div>
+
+              {streamTaskData.success && (
+                <div className="p-4 border rounded-lg bg-gradient-to-r from-blue-50 to-purple-50">
+                  <Label className="font-medium text-lg">📋 Stream Task Configuration:</Label>
+                  <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div className="space-y-2">
+                      <div>
+                        <span className="font-medium">Digital Human ID:</span>
+                        <code className="ml-2 bg-gray-200 px-1 rounded text-xs">{digitalHumanId}</code>
+                      </div>
+                      <div>
+                        <span className="font-medium">Room ID:</span>
+                        <code className="ml-2 bg-gray-200 px-1 rounded text-xs">{roomId}</code>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div>
+                        <span className="font-medium">Stream ID:</span>
+                        <code className="ml-2 bg-gray-200 px-1 rounded text-xs">{streamId}</code>
+                      </div>
+                      <div>
+                        <span className="font-medium">Video Size:</span>
+                        <Badge variant="secondary" className="ml-2 text-xs">{videoWidth}×{videoHeight}</Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-3 border-t">
+                <details className="cursor-pointer">
+                  <summary className="font-medium text-sm text-gray-600 hover:text-gray-800">
+                    🔍 View Raw API Response
+                  </summary>
+                  <div className="mt-3 p-3 bg-gray-100 rounded-lg">
+                    <pre className="text-xs overflow-auto text-gray-700">
+                      {JSON.stringify(streamTaskData, null, 2)}
+                    </pre>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Stream Task Status Results */}
+      {streamTaskStatusData && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TestTube className="w-5 h-5" />
+              Digital Human Stream Task Status Results
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-center justify-between p-3 bg-green-50 rounded">
+                  <Label className="font-medium">Current Status:</Label>
+                  <Badge 
+                    variant="outline" 
+                    className={`${getStatusColor(streamTaskStatusData.stream_task?.status)} border`}
+                  >
+                    {getStatusDisplay(streamTaskStatusData.stream_task?.status)} ({streamTaskStatusData.stream_task?.status})
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-green-50 rounded">
+                  <Label className="font-medium">Task ID:</Label>
+                  <Badge variant="outline" className="font-mono text-xs">{streamTaskStatusData.stream_task?.task_id}</Badge>
+                </div>
+              </div>
+
+              {streamTaskStatusData.stream_task && (
+                <div className="p-4 border rounded-lg bg-gradient-to-r from-green-50 to-blue-50">
+                  <Label className="font-medium text-lg">📋 Task Information:</Label>
+                  <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div className="space-y-2">
+                      <div>
+                        <span className="font-medium">Room ID:</span>
+                        <code className="ml-2 bg-gray-200 px-1 rounded text-xs">{streamTaskStatusData.stream_task.room_id}</code>
+                      </div>
+                      <div>
+                        <span className="font-medium">Stream ID:</span>
+                        <code className="ml-2 bg-gray-200 px-1 rounded text-xs">{streamTaskStatusData.stream_task.stream_id}</code>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div>
+                        <span className="font-medium">Created:</span>
+                        <span className="ml-2 text-xs">{new Date(streamTaskStatusData.stream_task.create_time * 1000).toLocaleString()}</span>
+                      </div>
+                      {streamTaskStatusData.stream_task.fail_reason && (
+                        <div>
+                          <span className="font-medium text-red-600">Fail Reason:</span>
+                          <span className="ml-2 text-red-600 text-xs">{streamTaskStatusData.stream_task.fail_reason}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-3 border-t">
+                <details className="cursor-pointer">
+                  <summary className="font-medium text-sm text-gray-600 hover:text-gray-800">
+                    🔍 View Raw API Response
+                  </summary>
+                  <div className="mt-3 p-3 bg-gray-100 rounded-lg">
+                    <pre className="text-xs overflow-auto text-gray-700">
+                      {JSON.stringify(streamTaskStatusData, null, 2)}
+                    </pre>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Stop Stream Task Results */}
+      {stopStreamTaskData && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TestTube className="w-5 h-5" />
+              Stop Stream Task Results
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {stopStreamTaskData.bulkStop ? (
+                <div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div className="flex items-center justify-between p-3 bg-red-50 rounded">
+                      <Label className="font-medium">Bulk Stop Operation:</Label>
+                      <Badge variant="outline" className="bg-red-100 text-red-800">
+                        {stopStreamTaskData.results.filter((r: any) => r.success).length} of {stopStreamTaskData.results.length} stopped
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className="font-medium text-lg">📋 Stop Results by Task:</Label>
+                    {stopStreamTaskData.results.map((result: any, index: number) => (
+                      <div key={index} className="p-4 border rounded-lg bg-gradient-to-r from-red-50 to-orange-50">
+                        <div className="flex items-center justify-between mb-2">
+                          <code className="bg-gray-200 px-2 py-1 rounded text-xs">{result.taskId}</code>
+                          <Badge 
+                            variant={result.success ? "default" : "destructive"}
+                            className={result.success ? "bg-green-600" : ""}
+                          >
+                            {result.success ? '✅ Stopped' : '❌ Failed'}
+                          </Badge>
+                        </div>
+                        {result.error && (
+                          <div className="text-red-600 text-sm mt-2">
+                            <span className="font-medium">Error:</span> {result.error}
+                          </div>
+                        )}
+                        {result.success && result.data?.message && (
+                          <div className="text-green-600 text-sm mt-2">
+                            <span className="font-medium">Message:</span> {result.data.message}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex items-center justify-between p-3 bg-red-50 rounded">
+                      <Label className="font-medium">Stop Status:</Label>
+                      <Badge 
+                        variant={stopStreamTaskData.success ? "default" : "destructive"}
+                        className={stopStreamTaskData.success ? "bg-green-600" : ""}
+                      >
+                        {stopStreamTaskData.success ? '✅ Stopped' : '❌ Failed'}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between p-3 bg-red-50 rounded">
+                      <Label className="font-medium">Task ID:</Label>
+                      <Badge variant="outline" className="font-mono text-xs">{stopStreamTaskData.taskId}</Badge>
+                    </div>
+                  </div>
+
+                  {stopStreamTaskData.message && (
+                    <div className="p-4 border rounded-lg bg-gradient-to-r from-red-50 to-orange-50">
+                      <Label className="font-medium text-lg">📋 Stop Message:</Label>
+                      <div className="mt-2 text-sm">{stopStreamTaskData.message}</div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="pt-3 border-t">
+                <details className="cursor-pointer">
+                  <summary className="font-medium text-sm text-gray-600 hover:text-gray-800">
+                    🔍 View Raw API Response
+                  </summary>
+                  <div className="mt-3 p-3 bg-gray-100 rounded-lg">
+                    <pre className="text-xs overflow-auto text-gray-700">
+                      {JSON.stringify(stopStreamTaskData, null, 2)}
+                    </pre>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Drive by Audio Results */}
+      {driveByAudioData && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TestTube className="w-5 h-5" />
+              Drive by Audio Results
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {driveByAudioData.error ? (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="destructive" className="font-semibold">❌ Error</Badge>
+                    <span className="text-sm text-red-700">{driveByAudioData.error}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 space-y-4">
+                  <div className="flex items-center justify-between p-3 bg-purple-100 rounded">
+                    <Label className="font-medium">Drive Status:</Label>
+                    <Badge variant={driveByAudioData.success ? "default" : "destructive"} className={driveByAudioData.success ? "bg-purple-600" : ""}>
+                      {driveByAudioData.success ? '✅ Started' : '❌ Failed'}
+                    </Badge>
+                  </div>
+
+                  {driveByAudioData.success && driveByAudioData.drive_task && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex items-center justify-between p-3 bg-purple-100 rounded">
+                        <Label className="font-medium">Drive ID:</Label>
+                        <Badge variant="outline" className="font-mono text-xs">{driveByAudioData.drive_task.drive_id}</Badge>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-purple-100 rounded">
+                        <Label className="font-medium">Task ID:</Label>
+                        <Badge variant="outline" className="font-mono text-xs">{driveByAudioData.drive_task.task_id}</Badge>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-purple-100 rounded">
+                        <Label className="font-medium">Interrupt Mode:</Label>
+                        <Badge variant="outline">
+                          {driveByAudioData.drive_task.interrupt_mode === 1 ? '🔄 Interrupt' : '⏳ Queue'}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-purple-100 rounded">
+                        <Label className="font-medium">Audio URL:</Label>
+                        <a 
+                          href={driveByAudioData.drive_task.audio_url} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-purple-600 hover:text-purple-800 underline text-sm"
+                        >
+                          🎵 Open Audio
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {driveByAudioData.drive_task?.audio_url && (
+                    <div className="p-4 border rounded-lg bg-gradient-to-r from-purple-50 to-pink-50">
+                      <Label className="font-medium text-lg">📋 Audio File Information:</Label>
+                      <div className="mt-3 space-y-2 text-sm">
+                        <div><strong>URL:</strong> {driveByAudioData.drive_task.audio_url}</div>
+                        <div><strong>File Type:</strong> {driveByAudioData.drive_task.audio_url.match(/\.(mp3|wav)$/i)?.[1]?.toUpperCase() || 'Unknown'}</div>
+                        <div><strong>Mode:</strong> {driveByAudioData.drive_task.interrupt_mode === 1 ? 'Interrupt (Execute immediately)' : 'Queue (Wait for previous task)'}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <details className="cursor-pointer">
+                <summary className="font-medium text-sm text-gray-600 hover:text-gray-800">
+                  🔍 Raw API Response
+                </summary>
+                <div className="mt-3 p-3 bg-gray-100 rounded-lg">
+                  <pre className="text-xs overflow-auto text-gray-700">
+                    {JSON.stringify(driveByAudioData, null, 2)}
+                  </pre>
+                </div>
+              </details>
             </div>
           </CardContent>
         </Card>

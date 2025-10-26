@@ -3,15 +3,18 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Clock, PhoneOff, Volume2, VolumeX, Send, MessageSquare, MicIcon, ArrowLeft, Bot, Users, Waves } from "lucide-react";
+import { Clock, PhoneOff, Volume2, VolumeX, Send, MessageSquare, MicIcon, ArrowLeft, Bot, Users, Waves, AlertTriangle, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
 import { AudioRecorder, AudioPlayer, checkAudioSupport } from "@/lib/audioUtils";
 import { WebRTCService, createWebRTCService, getWebRTCService, resetWebRTCService } from "@/lib/webrtcService";
 import { OpenAIService, createOpenAIService } from "@/lib/openaiService";
 import { OpenAITTSService, createOpenAITTSService, isOpenAITTSSupported } from "@/lib/openaiTtsService";
+import { AIAudioService, createAIAudioService, isAIAudioServiceSupported } from "@/lib/aiAudioService";
 import ZegoDigitalHuman from "@/components/ZegoDigitalHuman";
+import ZegoCloudService from "@/lib/zegoService";
 // Video recording service import removed as per user request
 
 interface StreamingInterviewProps {
@@ -23,6 +26,21 @@ interface TranscriptEntry {
   speaker: "user" | "ai";
   text: string;
   timestamp: Date;
+}
+
+interface SystemRequirements {
+  webRTC: boolean;
+  customCapture: boolean;
+  camera: boolean;
+  microphone: boolean;
+  videoCodec: {
+    H264: boolean;
+    H265: boolean;
+    VP8: boolean;
+    VP9: boolean;
+  };
+  screenSharing: boolean;
+  errInfo: Record<string, any>;
 }
 
 // Function to repair truncated JSON responses
@@ -222,12 +240,32 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   const [rippleEffects, setRippleEffects] = useState<Array<{id: string, intensity: number, timestamp: number}>>([]);
   const [isNewAudioStream, setIsNewAudioStream] = useState(false);
   const [lastAudioActivity, setLastAudioActivity] = useState<number>(0);
+  // ZegoCloud state
+  const [zegoInitialized, setZegoInitialized] = useState(false);
+  const [zegoConnected, setZegoConnected] = useState(false);
+  const [zegoPublishing, setZegoPublishing] = useState(false);
+  const [zegoVideoDisplaying, setZegoVideoDisplaying] = useState(false); // Track if ZegoCloud video is actually showing
+  const [connectedUsers, setConnectedUsers] = useState<any[]>([]);
+  const [activeStreams, setActiveStreams] = useState<any[]>([]);
+  const [systemRequirements, setSystemRequirements] = useState<SystemRequirements | null>(null);
+  
+  // Task Management states
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
+  const [streamTaskStatus, setStreamTaskStatus] = useState<any>(null);
+  const [stopTaskResult, setStopTaskResult] = useState<any>(null);
+  
+  // Drive by Audio states
+  const [cloudinaryUrls, setCloudinaryUrls] = useState<string[]>([]);
+  const [selectedAudioUrl, setSelectedAudioUrl] = useState<string>('');
+  const [driveByAudioResult, setDriveByAudioResult] = useState<any>(null);
+  const [isDrivingAudio, setIsDrivingAudio] = useState(false);
 
   const audioRecorderRef = useRef<AudioRecorder | null>(null);
   const audioPlayerRef = useRef<AudioPlayer | null>(null);
   const webrtcServiceRef = useRef<WebRTCService | null>(null);
   const openaiServiceRef = useRef<OpenAIService | null>(null);
   const openaiTtsServiceRef = useRef<OpenAITTSService | null>(null);
+  const aiAudioServiceRef = useRef<AIAudioService | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -243,6 +281,10 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   const welcomeTriggeredRef = useRef<boolean>(false);
   const concludingAudioStartResolverRef = useRef<(() => void) | null>(null);
   const speakingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // ZegoCloud refs
+  const zegoServiceRef = useRef<ZegoCloudService | null>(null);
+  const zegoLocalVideoRef = useRef<HTMLDivElement>(null);
+  const zegoRemoteVideoRef = useRef<HTMLDivElement>(null);
 
   // Initialize audio support check
   useEffect(() => {
@@ -292,6 +334,16 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
           () => setIsSpeaking(true),
           () => setIsSpeaking(false)
         );
+      }
+
+      // Initialize AI Audio Service for uploading AI responses to Cloudinary
+      const interviewId = localStorage.getItem('interview_id') || `interview_${Date.now()}`;
+      if (isAIAudioServiceSupported()) {
+        aiAudioServiceRef.current = createAIAudioService(interviewId);
+        await aiAudioServiceRef.current.initialize();
+        console.log('✅ [AI-AUDIO] AI Audio Service initialized for Cloudinary uploads');
+      } else {
+        console.warn('⚠️ [AI-AUDIO] AI Audio Service not supported in this browser');
       }
 
     } catch (err) {
@@ -897,6 +949,327 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     return;
   }, []);
 
+  // Check System Requirements - FROM DOCUMENTATION
+  const checkSystemCompatibility = useCallback(async (service: ZegoCloudService) => {
+    try {
+      console.log('🔍 [ZEGO-UI] Checking system requirements...');
+      const requirements = await service.checkSystemRequirements();
+      setSystemRequirements(requirements);
+      
+      if (!requirements.webRTC) {
+        console.error('❌ [ZEGO-UI] WebRTC not supported in this browser');
+      }
+      
+      console.log('✅ [ZEGO-UI] System requirements:', requirements);
+    } catch (error) {
+      console.error('❌ [ZEGO-UI] Failed to check system requirements:', error);
+    }
+  }, []);
+
+  // Setup Event Listeners - FROM DOCUMENTATION (Fixed to match zego-test)
+  const setupZegoEventListeners = useCallback((service: ZegoCloudService) => {
+    console.log('🎧 [ZEGO-UI] Setting up event listeners (matching ZegoModal pattern)...');
+
+    // Use ZegoCloudService's custom events (like in ZegoModal) instead of raw SDK events
+    service.on('roomReady', () => {
+      console.log('✅ [ZEGO-UI] Room ready');
+      setZegoConnected(true);
+      toast.success("Connected to ZegoCloud room!");
+    });
+
+    service.on('roomError', (error: any) => {
+      console.error('❌ [ZEGO-UI] Room error:', error);
+      setZegoConnected(false);
+      toast.error("Failed to connect to ZegoCloud room");
+    });
+
+    service.on('roomLogout', () => {
+      console.log('📤 [ZEGO-UI] Logged out of room');
+      setZegoConnected(false);
+      setConnectedUsers([]);
+      setActiveStreams([]);
+    });
+
+    // User events - Only other users (not yourself), like in ZegoModal
+    service.on('userJoined', (data: any) => {
+      console.log('👥 [ZEGO-UI] User joined (other user):', data);
+      // data.userList contains the users who joined
+      if (data.userList && Array.isArray(data.userList)) {
+        setConnectedUsers(prev => [...prev, ...data.userList]);
+      }
+    });
+
+    service.on('userLeft', (data: any) => {
+      console.log('👋 [ZEGO-UI] User left:', data);
+      // data.userList contains the users who left
+      if (data.userList && Array.isArray(data.userList)) {
+        setConnectedUsers(prev => 
+          prev.filter(u => !data.userList.some((leftUser: any) => leftUser.userID === u.userID))
+        );
+      }
+    });
+
+    // Stream events - Only remote streams (not your own), like in ZegoModal
+    service.on('streamAdded', async (data: any) => {
+      console.log('🎬 [ZEGO-UI] Stream added (remote stream):', data);
+      // data.streamInfo contains the stream information
+      if (data.streamInfo) {
+        setActiveStreams(prev => [...prev, data.streamInfo]);
+        
+        // Auto-play remote streams (Digital Human streams) in remote video container
+        try {
+          console.log('🎭 [ZEGO-UI] Starting to play remote stream (Digital Human):', data.streamID);
+          
+          // Use the remote stream from the event data
+          if (data.remoteStream && zegoRemoteVideoRef.current) {
+            data.remoteView.play('remote-video');
+            console.log('✅ [ZEGO-UI] Digital Human playing in remote video');
+            toast.success("Digital Human joined the interview!");
+          }
+        } catch (error) {
+          console.error('❌ [ZEGO-UI] Failed to play remote stream:', error);
+        }
+      }
+    });
+
+    service.on('streamRemoved', (data: any) => {
+      console.log('📤 [ZEGO-UI] Stream removed:', data);
+      // Remove the stream from active streams
+      if (data.streamInfo) {
+        setActiveStreams(prev => 
+          prev.filter(s => s.streamID !== data.streamInfo.streamID)
+        );
+      }
+      
+      // Clear remote video when streams are removed
+      if (zegoRemoteVideoRef.current) {
+        zegoRemoteVideoRef.current.innerHTML = '';
+        console.log('📤 [ZEGO-UI] Remote video (Digital Human) cleared');
+      }
+    });
+
+    // Publishing events - FROM DOCUMENTATION
+    service.on('publisherStateUpdate', (result: any) => {
+      console.log('📤 [ZEGO-UI] Publisher state update:', result);
+      if (result.state === 'PUBLISHING') {
+        setZegoPublishing(true);
+      } else if (result.state === 'NO_PUBLISH') {
+        setZegoPublishing(false);
+      }
+    });
+
+    // Publishing success event (like in ZegoModal)
+    service.on('publishSuccess', (streamId: string) => {
+      console.log('✅ [ZEGO-UI] Publishing successful:', streamId);
+      setZegoPublishing(true);
+    });
+
+    service.on('publishError', (error: any) => {
+      console.error('❌ [ZEGO-UI] Publishing error:', error);
+      setZegoPublishing(false);
+    });
+  }, []);
+
+  // Start Publishing ZegoCloud Stream - FROM DOCUMENTATION (like zego-test)
+  const startZegoPublishing = useCallback(async (service: ZegoCloudService, videoQuality: 1 | 2 | 3 | 4, userId: string) => {
+    try {
+      console.log('🎥 [ZEGO-UI] Starting to publish stream...');
+      
+      // Create local stream using selected quality preset - FROM DOCUMENTATION
+      const qualityConfig = service.getVideoQualityPreset(videoQuality);
+      
+      // Modify for current audio/video settings (always enable both for interview)
+      const streamConfig = {
+        ...qualityConfig,
+        camera: {
+          ...qualityConfig.camera,
+          audio: true, // Always enable audio for interview
+          video: true  // Always enable video for interview
+        }
+      };
+      
+      const localStream = await service.createZegoStream(streamConfig);
+      
+      // Preview local stream - FROM DOCUMENTATION (display in candidate camera)
+      if (zegoLocalVideoRef.current && localStream) {
+        // Use ZegoCloud's playVideo method like in zego-test
+        (localStream as any).playVideo(zegoLocalVideoRef.current, { enableAutoplayDialog: false });
+        
+        // Apply mirror effect to the container
+        zegoLocalVideoRef.current.style.transform = 'scaleX(-1)';
+        
+        // Mark video as displaying
+        setZegoVideoDisplaying(true);
+        
+        console.log('✅ [ZEGO-UI] ZegoCloud local video preview started in candidate camera');
+      }
+      
+      // Start publishing - FROM DOCUMENTATION
+      const streamId = `stream_${userId}_${Date.now()}`;
+      await service.startPublishingStream(streamId, localStream);
+      
+      setZegoPublishing(true);
+      console.log('✅ [ZEGO-UI] Started publishing stream:', streamId);
+      
+      toast.success("ZegoCloud video service connected!");
+      
+    } catch (error) {
+      console.error('❌ [ZEGO-UI] Failed to start publishing:', error);
+      setZegoPublishing(false);
+      setZegoVideoDisplaying(false);
+      toast.error("Failed to start ZegoCloud video service");
+    }
+  }, []);
+
+  // Recreate ZegoCloud video display for pre-configured setups
+  const recreateZegoCloudVideo = useCallback(async () => {
+    try {
+      console.log('🔄 [ZEGO-UI] Attempting to recreate ZegoCloud local video...');
+      
+      const roomId = localStorage.getItem('zego_room_id');
+      const userId = localStorage.getItem('zego_user_id');
+      const userName = localStorage.getItem('zego_user_name');
+      const videoQuality = parseInt(localStorage.getItem('zego_video_quality') || '2') as 1 | 2 | 3 | 4;
+      
+      if (!roomId || !userId || !userName) {
+        throw new Error('ZegoCloud configuration missing');
+      }
+      
+      // Initialize ZegoCloud service
+      const appId = parseInt(process.env.NEXT_PUBLIC_ZEGO_APP_ID || '0');
+      const serverSecret = process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET || '';
+      
+      if (appId && serverSecret) {
+        zegoServiceRef.current = new ZegoCloudService(appId, serverSecret);
+        
+        // Initialize the engine
+        await zegoServiceRef.current.initializeZegoEngine();
+        
+        // Set up event listeners
+        setupZegoEventListeners(zegoServiceRef.current);
+        
+        // Join room
+        const joinSuccess = await zegoServiceRef.current.joinRoom(roomId, userId, userName);
+        
+        if (joinSuccess) {
+          console.log('✅ [ZEGO-UI] Recreated room connection');
+          
+          // Create and display local stream
+          const qualityConfig = zegoServiceRef.current.getVideoQualityPreset(videoQuality);
+          const streamConfig = {
+            ...qualityConfig,
+            camera: {
+              ...qualityConfig.camera,
+              audio: true,
+              video: true
+            }
+          };
+          
+          const localStream = await zegoServiceRef.current.createZegoStream(streamConfig);
+          
+          // Display local video in candidate camera
+          if (zegoLocalVideoRef.current && localStream) {
+            console.log('🎥 [ZEGO-UI] Displaying recreated local video in candidate camera');
+            (localStream as any).playVideo(zegoLocalVideoRef.current, { enableAutoplayDialog: false });
+            
+            // Apply mirror effect
+            zegoLocalVideoRef.current.style.transform = 'scaleX(-1)';
+            
+            // Mark video as displaying
+            setZegoVideoDisplaying(true);
+            
+            console.log('✅ [ZEGO-UI] ZegoCloud local video recreated successfully');
+          }
+          
+          // Start publishing
+          const streamId = localStorage.getItem('zego_stream_id') || `stream_${userId}_${Date.now()}`;
+          await zegoServiceRef.current.startPublishingStream(streamId, localStream);
+          
+        } else {
+          throw new Error('Failed to join room during recreation');
+        }
+      }
+      
+    } catch (error) {
+      console.error('❌ [ZEGO-UI] Failed to recreate ZegoCloud video:', error);
+      
+      // Fallback: Reset to WebRTC video
+      console.log('🔄 [ZEGO-UI] Falling back to WebRTC video');
+      setZegoPublishing(false);
+      setZegoConnected(false);
+      setZegoInitialized(false);
+      setZegoVideoDisplaying(false);
+      
+      toast.error("ZegoCloud video failed, using camera fallback");
+    }
+  }, [setupZegoEventListeners]);
+
+  // Initialize ZegoCloud service
+  const initializeZegoCloud = useCallback(async () => {
+    const zegoInitialized = localStorage.getItem('zego_initialized');
+    const roomId = localStorage.getItem('zego_room_id');
+    const userId = localStorage.getItem('zego_user_id');
+    const userName = localStorage.getItem('zego_user_name');
+    const videoQuality = parseInt(localStorage.getItem('zego_video_quality') || '2') as 1 | 2 | 3 | 4;
+    
+    console.log('🔍 [ZEGO-UI] Checking ZegoCloud initialization:', {
+      zegoInitialized,
+      roomId,
+      userId,
+      userName,
+      videoQuality,
+      hasAppId: !!process.env.NEXT_PUBLIC_ZEGO_APP_ID,
+      hasServerSecret: !!process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET
+    });
+    
+    if (zegoInitialized === 'true' && roomId && userId && userName) {
+      try {
+        console.log('🎥 Initializing ZegoCloud service...');
+        
+        // Initialize ZegoCloud service
+        const appId = parseInt(process.env.NEXT_PUBLIC_ZEGO_APP_ID || '0');
+        const serverSecret = process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET || '';
+        
+        if (appId && serverSecret) {
+          zegoServiceRef.current = new ZegoCloudService(appId, serverSecret);
+          
+          // Initialize the engine
+          await zegoServiceRef.current.initializeZegoEngine();
+          setZegoInitialized(true);
+          
+          // Check system requirements
+          await checkSystemCompatibility(zegoServiceRef.current);
+          
+          // Set up event listeners
+          setupZegoEventListeners(zegoServiceRef.current);
+          
+          // Join room first (like in zego-test)
+          console.log('🚪 [ZEGO-UI] Attempting to join room...', { roomId, userId, userName });
+          const joinSuccess = await zegoServiceRef.current.joinRoom(roomId, userId, userName);
+          
+          if (joinSuccess) {
+            console.log('✅ [ZEGO-UI] Successfully joined room, now starting to publish...');
+            
+            // Wait a moment for room to fully establish before publishing
+            setTimeout(async () => {
+              if (zegoServiceRef.current) {
+                await startZegoPublishing(zegoServiceRef.current, videoQuality, userId);
+              }
+            }, 1000); // Wait 1 second after room join before publishing
+            
+          } else {
+            console.error('❌ [ZEGO-UI] Failed to join room');
+            throw new Error('Failed to join ZegoCloud room');
+          }
+        }
+      } catch (error) {
+        console.error('❌ Failed to initialize ZegoCloud:', error);
+        setZegoInitialized(false);
+        setZegoConnected(false);
+      }
+    }
+  }, []);
+
   // Note: Conversation history storage removed - WebRTC handles context automatically
 
   // Note: WebRTC connection refresh is NOT needed for context memory
@@ -1012,9 +1385,12 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       // Handle real-time audio responses
       webrtcServiceRef.current.onMessage('response_audio', (message) => {
         const { audio, speaker } = message.data;
-        console.log('Received real-time audio response');
+        console.log('🎵 [WEBRTC-AUDIO] Received real-time audio response');
+        
         // Audio is automatically played through the WebRTC connection
         setIsSpeaking(true);
+        
+        // Note: Audio upload is now handled directly in webrtcService.ts via transcript-to-TTS conversion
       });
 
       // Handle AI audio transcription (output audio transcription)
@@ -1190,6 +1566,13 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         // This indicates that audio is about to start streaming
         setIsSpeaking(true);
         console.log('🎤 AI started speaking - setIsSpeaking(true)');
+        
+        // Start capturing audio for Cloudinary upload (if AI Audio Service is available)
+        if (aiAudioServiceRef.current && message.data.response_id) {
+          console.log('🎙️ [AI-AUDIO] Audio buffer streaming detected, response ID:', message.data.response_id);
+          // Note: Actual audio capture would need to be implemented based on 
+          // how the WebRTC service provides access to the audio stream
+        }
         
         // Clear any existing speaking timeout
         if (speakingTimeoutRef.current) {
@@ -1631,10 +2014,76 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         toast.error("Failed to initialize camera and microphone");
       }
       
-      // Only connect if not already attempted and not connected
-      if (!hasAttemptedConnectionRef.current && (!webrtcServiceRef.current || !webrtcServiceRef.current.isConnected())) {
-        hasAttemptedConnectionRef.current = true;
-        await connectToAI();
+      // Check if ZegoCloud service is already ready from modal setup
+      const zegoServiceReady = localStorage.getItem('zego_service_ready');
+      const zegoStreamActive = localStorage.getItem('zego_stream_active');
+      
+      if (zegoServiceReady === 'true' && zegoStreamActive === 'true') {
+        console.log('✅ ZegoCloud service already established from setup modal');
+        
+        // Set initial states based on established connection
+        setZegoInitialized(true);
+        setZegoConnected(true);
+        setZegoPublishing(true);
+        
+        // Set mock data for panels (representing the user from the modal setup)
+        const userId = localStorage.getItem('zego_user_id') || 'user_unknown';
+        const streamId = localStorage.getItem('zego_stream_id') || 'stream_unknown';
+        
+        setConnectedUsers([{ userID: userId }]); // Show the user as connected
+        setActiveStreams([{ streamID: streamId }]); // Show the user's stream as active
+        
+        // Set system requirements (assume all supported if ZegoCloud was successfully set up)
+        setSystemRequirements({
+          webRTC: true,
+          customCapture: true,
+          camera: true,
+          microphone: true,
+          videoCodec: {
+            H264: true,
+            H265: false,
+            VP8: true,
+            VP9: true
+          },
+          screenSharing: true,
+          errInfo: {}
+        });
+        
+        // Try to recreate ZegoCloud local video display
+        setTimeout(async () => {
+          await recreateZegoCloudVideo();
+        }, 500);
+        
+        // Show success toasts
+        setTimeout(() => {
+          toast.success("ZegoCloud room connected!");
+          toast.success("Video stream publishing!");
+        }, 1000);
+        
+        // Initialize WebRTC OpenAI after ZegoCloud is confirmed
+        setTimeout(() => {
+          console.log('🤖 ZegoCloud confirmed - initializing WebRTC OpenAI...');
+          if (!hasAttemptedConnectionRef.current && (!webrtcServiceRef.current || !webrtcServiceRef.current.isConnected())) {
+            hasAttemptedConnectionRef.current = true;
+            connectToAI().then(() => {
+              toast.success("AI interview service connected!");
+            });
+          }
+        }, 2000);
+        
+      } else {
+        console.log('⚠️ ZegoCloud not pre-configured, initializing normally...');
+        // Initialize ZegoCloud service for video call (delayed to ensure WebRTC is ready)
+        setTimeout(async () => {
+          console.log('⏰ Starting delayed ZegoCloud initialization...');
+          await initializeZegoCloud();
+        }, 3000); // Wait 3 seconds for WebRTC to establish
+        
+        // Initialize WebRTC normally
+        if (!hasAttemptedConnectionRef.current && (!webrtcServiceRef.current || !webrtcServiceRef.current.isConnected())) {
+          hasAttemptedConnectionRef.current = true;
+          await connectToAI();
+        }
       }
     };
 
@@ -1649,6 +2098,9 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       if (audioPlayerRef.current) {
         audioPlayerRef.current.cleanup();
       }
+      if (aiAudioServiceRef.current) {
+        aiAudioServiceRef.current.cleanup();
+      }
       if (openaiTtsServiceRef.current) {
         // Cleanup handled internally by the service
       }
@@ -1657,6 +2109,17 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
+      }
+      
+      // Cleanup ZegoCloud service
+      if (zegoServiceRef.current) {
+        try {
+          zegoServiceRef.current.destroy();
+          zegoServiceRef.current = null;
+          console.log('🎥 ZegoCloud service cleaned up');
+        } catch (error) {
+          console.error('❌ Error cleaning up ZegoCloud service:', error);
+        }
       }
       
       // Cleanup digital human session
@@ -1680,10 +2143,222 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     };
   }, []); // Empty dependency array - run only once
 
+  // Load task ID from localStorage on mount
+  useEffect(() => {
+    const storedTaskId = localStorage.getItem('zego_digital_human_task_id');
+    if (storedTaskId) {
+      setSelectedTaskId(storedTaskId);
+      console.log('📋 [TASK-MGMT] Loaded task ID from localStorage:', storedTaskId);
+    }
+  }, []);
+
+  // Load Cloudinary URLs from localStorage and WebRTC service on mount
+  useEffect(() => {
+    const loadCloudinaryUrls = () => {
+      try {
+        const storedUrls = localStorage.getItem('cloudinary_urls');
+        if (storedUrls) {
+          const urls = JSON.parse(storedUrls);
+          // Always set URLs if they exist (even if empty array, reload from localStorage)
+          setCloudinaryUrls(urls);
+          console.log('🎵 [DRIVE-AUDIO] Loaded Cloudinary URLs:', urls.length);
+        } else {
+          // If localStorage is empty, set empty array
+          setCloudinaryUrls([]);
+          console.log('🎵 [DRIVE-AUDIO] No stored Cloudinary URLs - starting fresh');
+        }
+        
+        // Also get URLs from WebRTC service if available
+        if (webrtcServiceRef.current) {
+          const serviceUrls = webrtcServiceRef.current.getCloudinaryUrls();
+          if (serviceUrls.length > 0) {
+            setCloudinaryUrls(serviceUrls);
+            console.log('🎵 [DRIVE-AUDIO] Loaded URLs from WebRTC service:', serviceUrls.length);
+          }
+        }
+      } catch (error) {
+        console.error('❌ [DRIVE-AUDIO] Failed to load Cloudinary URLs:', error);
+        // Set empty array on error
+        setCloudinaryUrls([]);
+      }
+    };
+
+    loadCloudinaryUrls();
+    
+    // Listen for new URLs being added
+    const interval = setInterval(loadCloudinaryUrls, 2000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  // Get Stream Task Status
+  const getStreamTaskStatus = async () => {
+    if (!selectedTaskId) {
+      toast.error("Please select a task ID first");
+      return;
+    }
+
+    try {
+      console.log('📊 [TASK-MGMT] Getting stream task status...', selectedTaskId);
+      
+      const response = await fetch(`http://localhost:3001/api/zego/stream-task/${selectedTaskId}/status`);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ [TASK-MGMT] Stream task status:', data);
+      
+      setStreamTaskStatus(data);
+      toast.success(`Task status: ${data.stream_task?.status_text || 'Unknown'}`);
+      
+    } catch (error) {
+      console.error('❌ [TASK-MGMT] Failed to get stream task status:', error);
+      toast.error("Failed to get stream task status: " + (error instanceof Error ? error.message : 'Unknown error'));
+    }
+  };
+
+  // Stop Stream Task
+  const stopStreamTask = async () => {
+    if (!selectedTaskId) {
+      toast.error("Please select a task ID first");
+      return;
+    }
+
+    try {
+      console.log('🛑 [TASK-MGMT] Stopping stream task...', selectedTaskId);
+      
+      const response = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ taskId: selectedTaskId })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ [TASK-MGMT] Stream task stopped:', data);
+      
+      setStopTaskResult(data);
+      toast.success(`Stream task stopped successfully!`);
+      
+      // Clear the task ID from localStorage
+      localStorage.removeItem('zego_digital_human_task_id');
+      localStorage.removeItem('zego_digital_human_id');
+      localStorage.removeItem('zego_digital_human_stream_id');
+      
+    } catch (error) {
+      console.error('❌ [TASK-MGMT] Failed to stop stream task:', error);
+      toast.error("Failed to stop stream task: " + (error instanceof Error ? error.message : 'Unknown error'));
+    }
+  };
+
+  // Drive by Audio - Automatic with latest Cloudinary URL with retry logic
+  const driveByAudio = async (audioUrl: string, retryCount: number = 0, maxRetries: number = 2) => {
+    if (!selectedTaskId) {
+      console.log('⚠️ [DRIVE-AUDIO] No task ID available yet');
+      return;
+    }
+
+    if (!audioUrl) {
+      console.log('⚠️ [DRIVE-AUDIO] No audio URL provided');
+      return;
+    }
+
+    setIsDrivingAudio(true);
+    try {
+      console.log('🎵 [DRIVE-AUDIO] Automatically driving Digital Human by Audio...', {
+        taskId: selectedTaskId,
+        audioUrl: audioUrl,
+        interruptMode: 1, // Interrupt mode (1) - stops current audio to play new one
+        attempt: retryCount + 1,
+        maxRetries: maxRetries
+      });
+      
+      const response = await fetch('http://localhost:3001/api/zego/drive-by-audio', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          taskId: selectedTaskId,
+          audioUrl: audioUrl,
+          interruptMode: 1 // Interrupt mode (1) - stops current audio to play new one
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ [DRIVE-AUDIO] Digital Human driven automatically on attempt', retryCount + 1, ':', data);
+      
+      setDriveByAudioResult(data);
+      
+      if (retryCount === 0) {
+        toast.success("Digital Human is speaking!");
+      } else {
+        toast.success(`Digital Human is speaking! (after ${retryCount} retries)`);
+      }
+      
+    } catch (error) {
+      console.error('❌ [DRIVE-AUDIO] Failed to drive Digital Human on attempt', retryCount + 1, ':', error);
+      
+      // Retry logic: attempt up to maxRetries times
+      if (retryCount < maxRetries) {
+        const nextRetryCount = retryCount + 1;
+        console.log(`🔄 [DRIVE-AUDIO] Retrying... (${nextRetryCount}/${maxRetries})`);
+        
+        toast.warning(`Drive by Audio failed, retrying (${nextRetryCount}/${maxRetries})...`, {
+          duration: 2000
+        });
+        
+        // Wait 1 second before retrying
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Retry the request
+        return driveByAudio(audioUrl, nextRetryCount, maxRetries);
+      } else {
+        // All retries exhausted
+        console.error('❌ [DRIVE-AUDIO] All retries exhausted. Failed to drive Digital Human after', maxRetries + 1, 'attempts');
+        toast.error("Failed to drive Digital Human after multiple attempts: " + (error instanceof Error ? error.message : 'Unknown error'));
+      }
+    } finally {
+      setIsDrivingAudio(false);
+    }
+  };
+
+  // Auto-trigger Drive by Audio when a new Cloudinary URL is added
+  useEffect(() => {
+    if (cloudinaryUrls.length > 0 && selectedTaskId && !isDrivingAudio) {
+      // Get the latest URL (last in array)
+      const latestUrl = cloudinaryUrls[cloudinaryUrls.length - 1];
+      
+      // Only auto-trigger if this is a new URL (not the one we just processed)
+      if (selectedAudioUrl !== latestUrl) {
+        setSelectedAudioUrl(latestUrl);
+        
+        // Small delay to ensure state is updated
+        setTimeout(() => {
+          // Auto-trigger Drive by Audio
+          console.log(`🎵 [DRIVE-AUDIO] Auto-triggering with latest URL (#${cloudinaryUrls.length}):`, latestUrl);
+          driveByAudio(latestUrl);
+        }, 100);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudinaryUrls, selectedTaskId]); // Trigger when new URLs are added or task ID changes
+
   // Initialize videos when component mounts
   useEffect(() => {
     const initializeVideos = async () => {
-      // Ensure videos are ready to play
+      // Ensure videos are ready to play (for ripple mode fallback)
       if (talkingVideoRef.current) {
         try {
           await talkingVideoRef.current.load();
@@ -2255,11 +2930,74 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         audioPlayerRef.current = null;
       }
       
+      // Cleanup AI Audio Service
+      if (aiAudioServiceRef.current) {
+        aiAudioServiceRef.current.cleanup();
+        aiAudioServiceRef.current = null;
+        console.log('✅ [AI-AUDIO] AI Audio Service cleaned up');
+      }
+      
       setIsDisconnectingInterview(false);
       console.log('✅ All services disconnected, ready for redirect');
 
+      // Clear Cloudinary URLs after all analysis is done
+      console.log('🧹 [DRIVE-AUDIO] Clearing Cloudinary URLs after interview completion...');
+      setCloudinaryUrls([]);
+      setSelectedAudioUrl('');
+      setDriveByAudioResult(null);
+      localStorage.removeItem('cloudinary_urls');
+      
+      // Also clear from WebRTC service if available
+      if (webrtcServiceRef.current) {
+        const webrtcService = webrtcServiceRef.current as any;
+        if (typeof webrtcService.clearCloudinaryUrls === 'function') {
+          webrtcService.clearCloudinaryUrls();
+        }
+      }
+      
+      console.log('✅ [DRIVE-AUDIO] All Cloudinary URLs cleared');
+
+      // Step 5: Stop Digital Human Stream Task (BEFORE REDIRECT)
+      console.log('🛑 [TASK-MGMT] Step 5/5: Stopping Digital Human stream task before redirect...');
+      
+      // Get task ID from localStorage
+      const taskId = localStorage.getItem('zego_digital_human_task_id');
+      
+      if (taskId) {
+        try {
+          console.log('🛑 [TASK-MGMT] Stopping stream task:', taskId);
+          
+          const stopResponse = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ taskId })
+          });
+          
+          if (stopResponse.ok) {
+            const stopData = await stopResponse.json();
+            console.log('✅ [TASK-MGMT] Stream task stopped successfully:', stopData);
+            
+            // Clear task-related localStorage items
+            localStorage.removeItem('zego_digital_human_task_id');
+            localStorage.removeItem('zego_digital_human_id');
+            localStorage.removeItem('zego_digital_human_stream_id');
+            
+            console.log('🧹 [TASK-MGMT] Cleared task-related localStorage items');
+          } else {
+            console.warn('⚠️ [TASK-MGMT] Failed to stop stream task (non-critical):', stopResponse.statusText);
+          }
+        } catch (error) {
+          console.error('❌ [TASK-MGMT] Error stopping stream task (non-critical):', error);
+          // Don't throw - continue with redirect even if stop fails
+        }
+      } else {
+        console.log('⚠️ [TASK-MGMT] No task ID found in localStorage - nothing to stop');
+      }
+
       // Final: Redirect to Thank You page
-      console.log('🎉 ALL 4 STEPS COMPLETED! Redirecting to thank you page...');
+      console.log('🎉 ALL 5 STEPS COMPLETED! Redirecting to thank you page...');
       toast.success("All processing complete! Redirecting...", {
         description: "Your interview has been fully processed.",
         duration: 1000
@@ -2471,19 +3209,65 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
 
               <div className="p-2 h-[calc(100%-36px)]">
                 <div className="relative h-full">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    muted
-                    className="w-full h-full object-cover rounded-lg shadow-lg"
-                    style={{ transform: 'scaleX(-1)' }}
-                  />
+                  {/* ZegoCloud Local Video - Primary display when available */}
+                  {zegoVideoDisplaying && (
+                    <div 
+                      id="zego-local-video"
+                      ref={zegoLocalVideoRef}
+                      className="w-full h-full rounded-lg overflow-hidden"
+                      style={{ 
+                        background: '#000', // Black background as placeholder
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    />
+                  )}
+                  
+                  {/* WebRTC Video - Show when ZegoCloud video is not displaying */}
+                  {!zegoVideoDisplaying && (
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      muted
+                      className="w-full h-full object-cover rounded-lg shadow-lg"
+                      style={{ transform: 'scaleX(-1)' }}
+                    />
+                  )}
+                  
+                  {/* Fallback when no video is available */}
+                  {!zegoVideoDisplaying && !videoRef.current?.srcObject && (
+                    <div className="w-full h-full bg-gray-800 rounded-lg flex items-center justify-center">
+                      <div className="text-center text-white">
+                        <div className="w-12 h-12 mx-auto mb-2 opacity-50">
+                          <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                          </svg>
+                        </div>
+                        <p className="text-sm">Camera Initializing...</p>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Recording Indicator */}
                   {isRecording && (
                     <div className="absolute top-2 left-2 bg-destructive text-primary-foreground px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1">
                       <div className="w-1 h-1 bg-primary-foreground rounded-full animate-pulse"></div>
                       REC
+                    </div>
+                  )}
+                  
+                  {/* ZegoCloud Status Indicator */}
+                  {zegoInitialized && (
+                    <div className={`absolute top-2 right-16 px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1 ${
+                      zegoConnected 
+                        ? 'bg-green-500 text-white' 
+                        : 'bg-yellow-500 text-black'
+                    }`}>
+                      <div className={`w-1 h-1 rounded-full ${
+                        zegoConnected ? 'bg-white animate-pulse' : 'bg-black animate-pulse'
+                      }`}></div>
+                      {zegoConnected ? 'ZEGO' : 'JOINING...'}
                     </div>
                   )}
 
@@ -2761,43 +3545,21 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                       </div>
                     </div>
                   ) : (
-                    /* Video Avatar Mode */
+                    /* Digital Human Mode (ZegoCloud Remote Video) */
                     <>
-                      {/* Talking Video - shown when AI is speaking */}
-                      <video
-                        ref={talkingVideoRef}
-                        className={`w-full h-full object-cover shadow-lg ${isSpeaking ? 'block' : 'hidden'}`}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        onLoadStart={() => console.log('Talking video loading started')}
-                        onError={(e) => console.error('Talking video error:', e)}
-                        onCanPlay={() => console.log('Talking video can play')}
+                      {/* Digital Human Remote Video - shown instead of Talking/Non-Talking Avatars */}
+                      <div
+                        id="remote-video"
+                        ref={zegoRemoteVideoRef}
+                        className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center"
                       >
-                        <source src="/static/Talking_Avatar.mp4" type="video/mp4" />
-                        Your browser does not support the video tag.
-                      </video>
-
-                      {/* Non-talking Video - shown when AI is not speaking */}
-                      <video
-                        ref={nonTalkingVideoRef}
-                        className={`w-full h-full object-cover shadow-lg border-accent ${!isSpeaking ? 'block' : 'hidden'}`}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        onLoadStart={() => console.log('Non-talking video loading started')}
-                        onError={(e) => console.error('Non-talking video error:', e)}
-                        onCanPlay={() => console.log('Non-talking video can play')}
-                      >
-                        <source src="/static/Non_Talking_Avatar.mp4" type="video/mp4" />
-                        Your browser does not support the video tag.
-                      </video>
-
-                      {/* Fallback if videos don't load */}
-                      <div className={`absolute inset-0 w-full h-full bg-gradient-to-r from-primary to-brown-light flex items-center justify-center shadow-lg ${isSpeaking || !isSpeaking ? 'hidden' : 'block'}`}>
-                        <div className="text-2xl sm:text-4xl text-white">🤖</div>
+                        {activeStreams.length === 0 && (
+                          <div className="text-gray-500 text-center">
+                            <div className="text-4xl sm:text-6xl mb-2">🤖</div>
+                            <p className="text-sm">Waiting for Digital Human...</p>
+                            <p className="text-xs mt-1">Digital Human will appear here when ready</p>
+                          </div>
+                        )}
                       </div>
                     </>
                   )}
@@ -2889,7 +3651,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
             </Card>
 
             {/* Digital Human Component */}
-            {showDigitalHuman && audioElementRef.current && (
+            {showDigitalHuman && audioElementRef.current && !zegoConnected && (
               <ZegoDigitalHuman
                 sessionId={sessionIdRef.current}
                 audioElement={audioElementRef.current}
@@ -2902,6 +3664,231 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                   console.log('🤖 [DIGITAL-HUMAN] Status changed:', status);
                 }}
               />
+            )}
+            
+            {/* Digital Human Conflict Warning */}
+            {showDigitalHuman && zegoConnected && (
+              <div className="fixed top-4 right-4 bg-yellow-500 text-black p-4 rounded-lg shadow-lg z-50 max-w-sm">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5" />
+                  <div>
+                    <p className="font-semibold">Digital Human Disabled</p>
+                    <p className="text-sm">Cannot use Digital Human while ZegoCloud video is active</p>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="mt-2 bg-white hover:bg-gray-100"
+                      onClick={() => setShowDigitalHuman(false)}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Task Management Section - Show when Digital Human task is active */}
+            {selectedTaskId && (
+              <Card className="bg-white/90 shadow-xl border-0 mb-4">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm flex items-center justify-between">
+                    <span>🎭 Digital Human Task Management</span>
+                    <Badge variant="outline" className="font-mono text-xs">{selectedTaskId}</Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0 space-y-3">
+                  {/* Task Management Buttons */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button 
+                      onClick={getStreamTaskStatus}
+                      variant="outline"
+                      className="flex items-center gap-2 text-xs"
+                      size="sm"
+                    >
+                      <Users className="w-3 h-3" />
+                      Get Status
+                    </Button>
+
+                    <Button 
+                      onClick={stopStreamTask}
+                      variant="destructive"
+                      className="flex items-center gap-2 text-xs"
+                      size="sm"
+                    >
+                      <Video className="w-3 h-3" />
+                      Stop Task
+                    </Button>
+                  </div>
+
+                  {/* Display Results */}
+                  {streamTaskStatus && (
+                    <div className="p-3 bg-blue-50 border border-blue-200 rounded text-xs">
+                      <h5 className="font-semibold mb-1">Task Status</h5>
+                      <div className="space-y-1 text-xs">
+                        <p><span className="font-semibold">Status:</span> {streamTaskStatus.stream_task?.status_text || 'Unknown'}</p>
+                        <p><span className="font-semibold">Room:</span> {streamTaskStatus.stream_task?.room_id || 'N/A'}</p>
+                        <p><span className="font-semibold">Stream:</span> {streamTaskStatus.stream_task?.stream_id || 'N/A'}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {stopTaskResult && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded text-xs">
+                      <p className="text-green-700">✅ {stopTaskResult.message || 'Task stopped successfully'}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Drive by Audio Section - Automatic Mode */}
+            {selectedTaskId && cloudinaryUrls.length > 0 && (
+              <Card className="bg-white/90 shadow-xl border-0 mb-4">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm flex items-center justify-between">
+                    <span>🎵 Automatic Drive by Audio</span>
+                    <Badge variant="outline" className="text-xs">
+                      {cloudinaryUrls.length} Total
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0 space-y-3">
+                  {/* Status Display */}
+                  <div className="p-3 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold">Total Audio Responses:</span>
+                      <Badge className="bg-purple-600">{cloudinaryUrls.length}</Badge>
+                    </div>
+                    {selectedAudioUrl && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold">Currently Playing:</span>
+                        <Badge className="bg-blue-600">
+                          Response #{cloudinaryUrls.indexOf(selectedAudioUrl) + 1}
+                        </Badge>
+                      </div>
+                    )}
+                    {isDrivingAudio && (
+                      <div className="mt-2 text-xs text-purple-700 flex items-center gap-2">
+                        <span className="animate-spin">⏳</span>
+                        Driving Digital Human...
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Show latest URL */}
+                  {selectedAudioUrl && (
+                    <div className="p-2 bg-gray-50 border border-gray-200 rounded text-xs">
+                      <span className="font-semibold">Latest Audio:</span>
+                      <p className="text-gray-600 mt-1 truncate">
+                        {selectedAudioUrl.substring(selectedAudioUrl.lastIndexOf('/') + 1)}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Display Results */}
+                  {driveByAudioResult && (
+                    <div className="p-3 bg-green-50 border border-green-200 rounded text-xs">
+                      <h5 className="font-semibold mb-1">✅ Successfully Playing</h5>
+                      <div className="space-y-1 text-xs">
+                        <p><span className="font-semibold">Drive ID:</span> {driveByAudioResult.drive_task?.drive_id || 'N/A'}</p>
+                        <p><span className="font-semibold">Mode:</span> Interrupt (1)</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* ZegoCloud Status Panels - Only show when ZegoCloud is connected */}
+            {zegoConnected && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                {/* Connected Users */}
+                <Card className="bg-white/90 shadow-xl border-0">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <Users className="w-4 h-4" />
+                      Connected Users ({connectedUsers.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    {connectedUsers.length === 0 ? (
+                      <p className="text-gray-500 text-xs">No other users in room</p>
+                    ) : (
+                      <div className="space-y-1">
+                        {connectedUsers.map((user, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span className="text-xs">{user.userID}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Active Streams */}
+                <Card className="bg-white/90 shadow-xl border-0">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <Video className="w-4 h-4" />
+                      Active Streams ({activeStreams.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    {activeStreams.length === 0 ? (
+                      <p className="text-gray-500 text-xs">No active streams</p>
+                    ) : (
+                      <div className="space-y-1">
+                        {activeStreams.map((stream, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <span className="text-xs">{stream.streamID}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* System Support */}
+                <Card className="bg-white/90 shadow-xl border-0">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">System Support</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    {systemRequirements ? (
+                      <div className="space-y-1 text-xs">
+                        <div className="flex justify-between">
+                          <span>WebRTC:</span>
+                          <Badge variant={systemRequirements.webRTC ? "default" : "destructive"} className="text-xs px-1 py-0">
+                            {systemRequirements.webRTC ? "✓" : "✗"}
+                          </Badge>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Camera:</span>
+                          <Badge variant={systemRequirements.camera ? "default" : "destructive"} className="text-xs px-1 py-0">
+                            {systemRequirements.camera ? "✓" : "✗"}
+                          </Badge>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Microphone:</span>
+                          <Badge variant={systemRequirements.microphone ? "default" : "destructive"} className="text-xs px-1 py-0">
+                            {systemRequirements.microphone ? "✓" : "✗"}
+                          </Badge>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>H.264:</span>
+                          <Badge variant={systemRequirements.videoCodec.H264 ? "default" : "destructive"} className="text-xs px-1 py-0">
+                            {systemRequirements.videoCodec.H264 ? "✓" : "✗"}
+                          </Badge>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-gray-500 text-xs">Checking compatibility...</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
             )}
 
             {/* Section 4 - AI Transcript */}

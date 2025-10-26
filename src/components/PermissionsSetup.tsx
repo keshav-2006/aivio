@@ -4,35 +4,37 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { StepIndicator } from "@/components/StepIndicator";
-import { Camera, Mic, Monitor, CheckCircle, XCircle, AlertTriangle, Volume2, MessageSquare, Video } from "lucide-react";
+import { Mic, Monitor, CheckCircle, XCircle, AlertTriangle, Volume2, MessageSquare, Video } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
+import ZegoRoomSetupModal from "@/components/ZegoRoomSetupModal";
+// ZegoCloudService import removed - only used in StreamingInterview
 
 const PermissionsSetup = () => {
   const router = useRouter();
   // const navigate = useNavigate();
   const [permissions, setPermissions] = useState({
-    camera: false,
     microphone: false,
     screenShare: false
   });
   const [testing, setTesting] = useState({
-    camera: false,
     microphone: false
   });
   const [testResults, setTestResults] = useState({
-    camera: null as boolean | null,
     microphone: null as boolean | null
   });
-  const [showCameraModal, setShowCameraModal] = useState(false);
   const [showMicModal, setShowMicModal] = useState(false);
   // Interview mode selection popup removed
   const [micLevel, setMicLevel] = useState(0);
-  const [cameraReady, setCameraReady] = useState(false);
+  const [videoQuality, setVideoQuality] = useState<1 | 2 | 3 | 4>(2);
+  
+  // ZegoCloud Room Setup Modal state
+  const [showZegoModal, setShowZegoModal] = useState(false);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -46,90 +48,6 @@ const PermissionsSetup = () => {
     { id: 5, title: "Interview", status: "upcoming" as const },
   ];
 
-  const startCameraTest = async () => {
-    setTesting(prev => ({ ...prev, camera: true }));
-    setCameraReady(false);
-    
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: {
-          width: { min: 640, ideal: 1280, max: 1920 },
-          height: { min: 480, ideal: 720, max: 1080 },
-          facingMode: "user"
-        },
-        audio: false
-      });
-      
-      streamRef.current = stream;
-      setShowCameraModal(true);
-      
-      // Wait for modal to be fully rendered before setting up video
-      setTimeout(async () => {
-        if (videoRef.current && stream) {
-          try {
-            videoRef.current.srcObject = stream;
-            
-            // Wait for the video to load metadata
-            videoRef.current.onloadedmetadata = () => {
-              if (videoRef.current) {
-                videoRef.current.play().then(() => {
-                  setCameraReady(true);
-                  console.log("Camera preview started successfully");
-                }).catch(error => {
-                  console.error("Error playing video:", error);
-                  toast.error("Error starting camera preview");
-                });
-              }
-            };
-
-            // Handle video errors
-            videoRef.current.onerror = (error) => {
-              console.error("Video element error:", error);
-              toast.error("Error loading camera preview");
-            };
-
-          } catch (error) {
-            console.error("Error setting up video:", error);
-            toast.error("Error setting up camera preview");
-          }
-        }
-      }, 100);
-      
-    } catch (error) {
-      console.error("Camera error:", error);
-      setTestResults(prev => ({ ...prev, camera: false }));
-      toast.error("Camera access denied or not available");
-      setTesting(prev => ({ ...prev, camera: false }));
-    }
-  };
-
-  const confirmCameraAccess = () => {
-    setPermissions(prev => ({ ...prev, camera: true }));
-    setTestResults(prev => ({ ...prev, camera: true }));
-    setShowCameraModal(false);
-    setTesting(prev => ({ ...prev, camera: false }));
-    setCameraReady(false);
-    
-    // Stop the stream
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    
-    toast.success("Camera access granted!");
-  };
-
-  const cancelCameraTest = () => {
-    setShowCameraModal(false);
-    setTesting(prev => ({ ...prev, camera: false }));
-    setCameraReady(false);
-    
-    // Stop the stream
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-  };
 
   const startMicrophoneTest = async () => {
     setTesting(prev => ({ ...prev, microphone: true }));
@@ -258,26 +176,70 @@ const PermissionsSetup = () => {
   };
 
   const handleStartInterview = async () => {
-    if (!permissions.camera || !permissions.microphone) {
-      toast.error("Camera and microphone permissions are required for the interview");
+    if (!permissions.microphone) {
+      toast.error("Microphone permission is required for the interview");
       return;
     }
-    // Prepare interview session data as before
-    const interviewType = localStorage.getItem('interview_type') || 'domain';
-    const type = localStorage.getItem('type') || interviewType;
-    const duration = localStorage.getItem('duration') || '30';
-    const role = localStorage.getItem('role') || '';
-    const interviewId = localStorage.getItem('interview_id') || '';
-    const interviewSessionData = {
-      type,
-      duration,
-      role,
-      interview_id: interviewId,
-      interview_type: interviewType
-    };
-    localStorage.setItem('interviewSessionData', JSON.stringify(interviewSessionData));
-    // Directly redirect to interview page (voice interview)
+    
+    // Store video quality preference
+    localStorage.setItem('zego_video_quality', videoQuality.toString());
+    
+    // Prepare ZegoCloud configuration
+    try {
+      const roomId = localStorage.getItem('zego_room_id');
+      const userId = localStorage.getItem('zego_user_id');
+      const userName = localStorage.getItem('zego_user_name');
+      
+      if (roomId && userId && userName) {
+        console.log('🎥 ZegoCloud configuration ready, showing setup modal...');
+        localStorage.setItem('zego_initialized', 'true');
+        
+        // Prepare interview session data for later use
+        const interviewType = localStorage.getItem('interview_type') || 'domain';
+        const type = localStorage.getItem('type') || interviewType;
+        const duration = localStorage.getItem('duration') || '30';
+        const role = localStorage.getItem('role') || '';
+        const interviewId = localStorage.getItem('interview_id') || '';
+        const interviewSessionData = {
+          type,
+          duration,
+          role,
+          interview_id: interviewId,
+          interview_type: interviewType
+        };
+        localStorage.setItem('interviewSessionData', JSON.stringify(interviewSessionData));
+        
+        // Show ZegoCloud Room Setup Modal instead of direct navigation
+        setShowZegoModal(true);
+        
+      } else {
+        throw new Error('ZegoCloud configuration not found');
+      }
+    } catch (error) {
+      console.error('Error preparing ZegoCloud setup:', error);
+      toast.error("ZegoCloud configuration missing. Please try again.");
+    }
+  };
+
+  // Handle ZegoCloud modal continue to interview
+  const handleZegoModalContinue = () => {
+    setShowZegoModal(false);
+    
+    // Get interview session data
+    const interviewSessionData = JSON.parse(localStorage.getItem('interviewSessionData') || '{}');
+    const type = interviewSessionData.type || 'domain';
+    
+    console.log('🎬 Continuing to interview with ZegoCloud setup complete');
+    toast.success("Proceeding to interview with video service ready!");
+    
+    // Navigate to interview page
     router.push(`/interview?type=${type}`);
+  };
+
+  // Handle ZegoCloud modal close
+  const handleZegoModalClose = () => {
+    setShowZegoModal(false);
+    console.log('❌ ZegoCloud setup cancelled');
   };
 
   const handleModeSelection = async (mode: 'text' | 'voice') => {
@@ -350,30 +312,6 @@ const PermissionsSetup = () => {
             <CardContent className="space-y-6">
               {/* Permission Items */}
               <div className="grid gap-6">
-                {/* Camera Permission */}
-                <div className="flex items-center justify-between p-4 rounded-lg border border-orange-200 hover:bg-orange-50 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-full flex items-center justify-center shadow-lg">
-                      <Camera className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-gray-800">Camera Access</h3>
-                      <p className="text-sm text-gray-600">Required for video interview</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {getStatusIcon(testResults.camera, true)}
-                    <Button
-                      variant={permissions.camera ? "secondary" : "default"}
-                      onClick={startCameraTest}
-                      disabled={testing.camera}
-                      className="bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white shadow-lg"
-                    >
-                      {testing.camera ? "Testing..." : permissions.camera ? "Test Again" : "Grant & Test"}
-                    </Button>
-                  </div>
-                </div>
-
                 {/* Microphone Permission */}
                 <div className="flex items-center justify-between p-4 rounded-lg border border-orange-200 hover:bg-orange-50 transition-colors">
                   <div className="flex items-center gap-4">
@@ -422,61 +360,32 @@ const PermissionsSetup = () => {
                 </div>
               </div>
 
+              {/* Video Quality Selection */}
+              <div className="space-y-4 mt-6 p-4 rounded-lg border border-orange-200 bg-orange-50/50">
+                <Label className="text-gray-800 font-semibold flex items-center gap-2 text-lg">
+                  <Video className="w-5 h-5 text-orange-600" />
+                  Video Quality
+                </Label>
+                <Select value={videoQuality.toString()} onValueChange={(value) => setVideoQuality(parseInt(value) as 1 | 2 | 3 | 4)}>
+                  <SelectTrigger className="h-12 text-base border-orange-200 focus:border-orange-400 focus:ring-orange-400">
+                    <SelectValue placeholder="Select video quality" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">Low Quality (320×240, 15fps, 300kbps)</SelectItem>
+                    <SelectItem value="2">Medium Quality (640×480, 15fps, 800kbps)</SelectItem>
+                    <SelectItem value="3">High Quality (1280×720, 20fps, 1500kbps)</SelectItem>
+                    <SelectItem value="4">Custom Quality (Optimized)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-orange-700">
+                  Choose video quality for the interview. Higher quality requires better internet connection.
+                </p>
+              </div>
+
 
             </CardContent>
           </Card>
 
-          {/* Camera Test Modal */}
-          <Dialog open={showCameraModal} onOpenChange={setShowCameraModal}>
-            <DialogContent className="max-w-2xl bg-gradient-to-br from-orange-50 via-yellow-50 to-orange-100 border-2 border-orange-200 shadow-xl">
-              <DialogHeader>
-                <DialogTitle className="text-orange-900 font-bold text-xl">Camera Test & Preview</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="relative bg-gray-900 rounded-lg overflow-hidden min-h-[320px] flex items-center justify-center">
-                  {!cameraReady && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-gray-900 rounded-lg">
-                      <div className="text-center text-white">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-400 mx-auto mb-2"></div>
-                        <p>Starting camera...</p>
-                      </div>
-                    </div>
-                  )}
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    muted
-                    playsInline
-                    className={`w-full h-80 object-cover rounded-lg transition-opacity duration-300 ${
-                      cameraReady ? 'opacity-100' : 'opacity-0'
-                    }`}
-                    style={{ transform: 'scaleX(-1)' }}
-                  />
-                </div>
-                <div className="text-center space-y-4">
-                  <p className="text-sm text-orange-700 font-medium">
-                    Review your camera setup and positioning. Make sure you're clearly visible and well-lit.
-                  </p>
-                  <div className="flex gap-3 justify-center">
-                    <Button 
-                      variant="outline" 
-                      onClick={cancelCameraTest} 
-                      className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:border-orange-400 transition-all duration-300"
-                    >
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={confirmCameraAccess} 
-                      disabled={!cameraReady}
-                      className="bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white shadow-lg hover:shadow-xl transition-all duration-300"
-                    >
-                      {!cameraReady ? "Loading..." : "Yes, Proceed with Permission"}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
 
           {/* Microphone Test Modal */}
           <Dialog open={showMicModal} onOpenChange={setShowMicModal}>
@@ -676,14 +585,14 @@ const PermissionsSetup = () => {
               variant="default"
               size="lg"
               onClick={handleStartInterview}
-              disabled={!permissions.camera || !permissions.microphone}
+              disabled={!permissions.microphone}
               className="min-w-[340px] min-h-[70px] text-2xl font-bold bg-gradient-to-r from-orange-500 via-yellow-400 to-orange-600 border-2 border-yellow-400 shadow-xl hover:from-orange-600 hover:to-yellow-600 hover:border-orange-500 transition-all duration-300"
             >
               Continue to Interview
             </Button>
-            {(!permissions.camera || !permissions.microphone) && (
+            {!permissions.microphone && (
               <p className="text-lg text-orange-600 mt-4 font-semibold">
-                Please grant camera and microphone permissions to continue
+                Please grant microphone permission to continue
               </p>
             )}
           </div>
@@ -691,6 +600,13 @@ const PermissionsSetup = () => {
       </div>
       
       {/* Sonner Toast Container */}
+      {/* ZegoCloud Room Setup Modal */}
+      <ZegoRoomSetupModal
+        isOpen={showZegoModal}
+        onClose={handleZegoModalClose}
+        onContinue={handleZegoModalContinue}
+      />
+
       <Toaster 
         position="bottom-right"
         richColors

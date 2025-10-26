@@ -1,9 +1,10 @@
 "use client"
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Download, Eye, CheckCircle, AlertCircle, FileText, Target } from "lucide-react";
+import { Upload, Download, Eye, CheckCircle, AlertCircle, FileText, Target, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from 'jspdf';
 
@@ -60,6 +61,31 @@ const CVBoostr = () => {
     const [isPaid, setIsPaid] = useState(true); // Paid/Unpaid toggle state
 
     const { toast } = useToast();
+    const router = useRouter();
+
+    const handleGoToDashboard = () => {
+        // Get user role from localStorage
+        const userRole = typeof window !== 'undefined' ? localStorage.getItem('role') : null;
+        
+        // Navigate to appropriate dashboard based on role
+        switch(userRole) {
+            case 'candidate':
+                router.push('/candidate-dashboard');
+                break;
+            case 'recruiter':
+                router.push('/recruiter-dashboard');
+                break;
+            case 'tpo':
+                router.push('/tpo-dashboard');
+                break;
+            case 'admin':
+                router.push('/admin');
+                break;
+            default:
+                router.push('/dashboard');
+                break;
+        }
+    };
 
     const handleFileUpload = (uploadedFile: File) => {
         setFile(uploadedFile);
@@ -195,173 +221,272 @@ const CVBoostr = () => {
 
         const doc = new jsPDF();
         const data = cvData.data;
+        const pageWidth = doc.internal.pageSize.width;
         const pageHeight = doc.internal.pageSize.height;
-        const margin = 20;
-        let currentY = 30;
+        
+        // Layout constants - optimized for maximum space utilization
+        const leftMargin = 12;
+        const rightColumnX = 120;
+        const leftColumnWidth = 103;
+        const rightColumnWidth = 73;
+        const bottomMargin = 10;
+        const maxLeftY = pageHeight - bottomMargin;
+        const maxRightY = pageHeight - bottomMargin;
+        
+        let leftY = 45; // Reduced from 52 to start content earlier
+        let rightY = 45;
 
-        const checkPageBreak = (requiredHeight: number) => {
-            if (currentY + requiredHeight > pageHeight - margin) {
-                doc.addPage();
-                currentY = margin;
-            }
+        // Helper function to draw section header with light gray background
+        const drawSectionHeader = (text: string, x: number, y: number, width: number) => {
+            doc.setFillColor(235, 235, 235);
+            doc.rect(x, y - 4, width, 6, 'F');
+            doc.setFontSize(9);
+            doc.setFont("helvetica", "bold");
+            doc.setTextColor(40, 40, 40);
+            doc.text(text.toUpperCase(), x + 2, y + 1);
         };
 
-        // Header
-        doc.setFontSize(20);
-        doc.setFont("helvetica", "bold");
-        doc.text(data.name, 20, currentY);
+        // Calculate available space dynamically
+        const calculateAvailableSpace = (currentY: number) => {
+            return maxLeftY - currentY;
+        };
 
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-        doc.text(`${data.email} | ${data.phone}${data.location ? ` | ${data.location}` : ''}`, 20, currentY + 10);
-        currentY += 30;
-
-        // Professional Summary
-        checkPageBreak(30);
-        doc.setFontSize(14);
+        // ===== HEADER =====
+        doc.setFillColor(50, 50, 50);
+        doc.rect(0, 0, pageWidth, 38, 'F'); // Reduced from 42 to 38
+        
+        doc.setFontSize(18); // Reduced from 20
         doc.setFont("helvetica", "bold");
-        doc.text('PROFESSIONAL SUMMARY', 20, currentY);
-        doc.setFontSize(10);
+        doc.setTextColor(255, 255, 255);
+        doc.text(data.name.toUpperCase(), leftMargin, 16);
+        
+        // Use actual job title if available in data, otherwise use generic title
+        doc.setFontSize(9); // Reduced from 10
         doc.setFont("helvetica", "normal");
-        const summaryLines = doc.splitTextToSize(data.professional_summary, 170);
-        checkPageBreak(summaryLines.length * 5 + 10);
-        doc.text(summaryLines, 20, currentY + 10);
-        currentY += 10 + (summaryLines.length * 5) + 10;
+        const jobTitle = data.professional_summary.toLowerCase().includes('developer') ? 'DEVELOPER' : 'PROFESSIONAL';
+        doc.text(jobTitle, leftMargin, 26);
+
+        // ===== LEFT COLUMN =====
+        
+        // Personal Profile
+        if (data.professional_summary && leftY < maxLeftY) {
+            drawSectionHeader('PERSONAL PROFILE', leftMargin, leftY, leftColumnWidth);
+            leftY += 5;
+            
+            doc.setFontSize(8);
+            doc.setFont("helvetica", "normal");
+            doc.setTextColor(50, 50, 50);
+            const summaryLines = doc.splitTextToSize(data.professional_summary, leftColumnWidth - 4);
+            doc.text(summaryLines, leftMargin + 2, leftY);
+            leftY += summaryLines.length * 3.2 + 3;
+        }
 
         // Work Experience
-        checkPageBreak(20);
-        doc.setFontSize(14);
-        doc.setFont("helvetica", "bold");
-        doc.text('WORK EXPERIENCE', 20, currentY);
-        currentY += 10;
+        if (leftY < maxLeftY - 15) {
+            drawSectionHeader('WORK EXPERIENCE', leftMargin, leftY, leftColumnWidth);
+            leftY += 5;
 
-        if (typeof data.work_experience === 'string' && data.work_experience.includes('🔒')) {
-            doc.setFontSize(10);
-            doc.setFont("helvetica", "normal");
-            doc.text(data.work_experience, 20, currentY);
-            currentY += 15;
-        } else if (Array.isArray(data.work_experience) && data.work_experience.length > 0) {
-            data.work_experience.forEach((exp) => {
-                checkPageBreak(30);
-                doc.setFontSize(12);
-                doc.setFont("helvetica", "bold");
-                doc.text(exp.position, 20, currentY);
-                doc.setFontSize(10);
+            if (typeof data.work_experience === 'string' && data.work_experience.includes('🔒')) {
+                doc.setFontSize(8);
                 doc.setFont("helvetica", "normal");
-                doc.text(`${exp.company} | ${exp.duration}`, 20, currentY + 8);
-                currentY += 20;
+                doc.setTextColor(50, 50, 50);
+                doc.text(data.work_experience, leftMargin + 2, leftY);
+                leftY += 8;
+            } else if (Array.isArray(data.work_experience) && data.work_experience.length > 0) {
+                // Dynamically calculate how many experiences we can fit
+                data.work_experience.forEach((exp, index) => {
+                    if (leftY > maxLeftY - 20) return;
+                    
+                    doc.setFontSize(9);
+                    doc.setFont("helvetica", "bold");
+                    doc.setTextColor(40, 40, 40);
+                    doc.text(exp.position, leftMargin + 2, leftY);
+                    
+                    doc.setFontSize(7.5);
+                    doc.setFont("helvetica", "italic");
+                    doc.setTextColor(60, 60, 60);
+                    const companyLine = doc.splitTextToSize(`${exp.company} | ${exp.duration}`, leftColumnWidth - 4);
+                    doc.text(companyLine, leftMargin + 2, leftY + 3.5);
+                    leftY += 7.5;
 
-                exp.responsibilities.forEach((responsibility) => {
-                    const responsibilityLines = doc.splitTextToSize(`• ${responsibility}`, 160);
-                    checkPageBreak(responsibilityLines.length * 5);
-                    doc.text(responsibilityLines, 25, currentY);
-                    currentY += responsibilityLines.length * 5;
+                    doc.setFontSize(7.5);
+                    doc.setFont("helvetica", "normal");
+                    doc.setTextColor(50, 50, 50);
+                    
+                    // Dynamically fit responsibilities based on available space
+                    const availableSpace = calculateAvailableSpace(leftY);
+                    const maxResponsibilities = Math.floor(availableSpace / 6);
+                    const responsibilitiesToShow = Math.min(exp.responsibilities.length, maxResponsibilities, 5);
+                    
+                    exp.responsibilities.slice(0, responsibilitiesToShow).forEach((resp) => {
+                        if (leftY > maxLeftY - 5) return;
+                        const respLines = doc.splitTextToSize(`• ${resp}`, leftColumnWidth - 8);
+                        const maxLines = Math.min(respLines.length, 2);
+                        doc.text(respLines.slice(0, maxLines), leftMargin + 4, leftY);
+                        leftY += maxLines * 3;
+                    });
+                    leftY += 2;
                 });
-                currentY += 5;
-            });
+            }
         }
-
-        // Projects
-        checkPageBreak(20);
-        doc.setFontSize(14);
-        doc.setFont("helvetica", "bold");
-        doc.text('PROJECTS', 20, currentY);
-        currentY += 10;
-
-        if (typeof data.projects === 'string' && data.projects.includes('🔒')) {
-            doc.setFontSize(10);
-            doc.setFont("helvetica", "normal");
-            doc.text(data.projects, 20, currentY);
-            currentY += 15;
-        } else if (Array.isArray(data.projects) && data.projects.length > 0) {
-            data.projects.forEach((project) => {
-                const descLines = doc.splitTextToSize(project.description, 160);
-                checkPageBreak(30 + descLines.length * 5);
-
-                doc.setFontSize(12);
-                doc.setFont("helvetica", "bold");
-                doc.text(project.title, 20, currentY);
-                doc.setFontSize(10);
-                doc.setFont("helvetica", "normal");
-                doc.text(descLines, 20, currentY + 8);
-                currentY += 8 + (descLines.length * 5);
-
-                doc.setFont("helvetica", "italic");
-                doc.text(`Technologies: ${project.technologies.join(', ')}`, 20, currentY + 5);
-                currentY += 15;
-            });
-        }
-
-        // Skills
-        checkPageBreak(25);
-        doc.setFontSize(14);
-        doc.setFont("helvetica", "bold");
-        doc.text('TECHNICAL SKILLS', 20, currentY);
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-        const skillsText = data.skills.join(', ');
-        const skillsLines = doc.splitTextToSize(skillsText, 170);
-        checkPageBreak(skillsLines.length * 5 + 10);
-        doc.text(skillsLines, 20, currentY + 10);
-        currentY += 10 + (skillsLines.length * 5) + 15;
 
         // Education
-        checkPageBreak(20);
-        doc.setFontSize(14);
-        doc.setFont("helvetica", "bold");
-        doc.text('EDUCATION', 20, currentY);
-        currentY += 10;
+        if (leftY < maxLeftY - 15) {
+            drawSectionHeader('EDUCATION', leftMargin, leftY, leftColumnWidth);
+            leftY += 5;
 
-        if (typeof data.education === 'string' && data.education.includes('🔒')) {
-            doc.setFontSize(10);
-            doc.setFont("helvetica", "normal");
-            doc.text(data.education, 20, currentY);
-            currentY += 15;
-        } else if (Array.isArray(data.education) && data.education.length > 0) {
-            data.education.forEach((edu) => {
-                checkPageBreak(30);
-                doc.setFontSize(12);
-                doc.setFont("helvetica", "bold");
-                doc.text(edu.degree, 20, currentY);
-                doc.setFontSize(10);
+            if (typeof data.education === 'string' && data.education.includes('🔒')) {
+                doc.setFontSize(8);
                 doc.setFont("helvetica", "normal");
-                doc.text(`${edu.institution} | ${edu.graduation_year}`, 20, currentY + 8);
-                currentY += 20;
+                doc.setTextColor(50, 50, 50);
+                doc.text(data.education, leftMargin + 2, leftY);
+                leftY += 8;
+            } else if (Array.isArray(data.education) && data.education.length > 0) {
+                // Show all education entries if space permits
+                data.education.forEach((edu, index) => {
+                    if (leftY > maxLeftY - 15) return;
+                    
+                    doc.setFontSize(9);
+                    doc.setFont("helvetica", "bold");
+                    doc.setTextColor(40, 40, 40);
+                    const degreeLines = doc.splitTextToSize(edu.degree, leftColumnWidth - 4);
+                    doc.text(degreeLines, leftMargin + 2, leftY);
+                    leftY += degreeLines.length * 3.5;
+                    
+                    doc.setFontSize(7.5);
+                    doc.setFont("helvetica", "italic");
+                    doc.setTextColor(60, 60, 60);
+                    doc.text(edu.institution, leftMargin + 2, leftY);
+                    leftY += 3;
+                    const locationLine = `${edu.location || ''} | ${edu.graduation_year}`;
+                    doc.text(locationLine, leftMargin + 2, leftY);
+                    leftY += 4;
 
-                if (edu.relevant_coursework.length > 0) {
-                    const courseworkText = `Relevant Coursework: ${edu.relevant_coursework.join(', ')}`;
-                    const courseworkLines = doc.splitTextToSize(courseworkText, 170);
-                    checkPageBreak(courseworkLines.length * 5);
-                    doc.text(courseworkLines, 20, currentY);
-                    currentY += courseworkLines.length * 5 + 5;
+                    if (edu.relevant_coursework && edu.relevant_coursework.length > 0 && leftY < maxLeftY - 10) {
+                        doc.setFontSize(7.5);
+                        doc.setFont("helvetica", "normal");
+                        doc.setTextColor(50, 50, 50);
+                        doc.text('Relevant Coursework:', leftMargin + 2, leftY);
+                        leftY += 3;
+                        
+                        const availableLines = Math.floor(calculateAvailableSpace(leftY) / 3);
+                        const coursesToShow = Math.min(edu.relevant_coursework.length, availableLines, 6);
+                        edu.relevant_coursework.slice(0, coursesToShow).forEach((course) => {
+                            if (leftY < maxLeftY - 3) {
+                                doc.text(`• ${course}`, leftMargin + 4, leftY);
+                                leftY += 3;
+                            }
+                        });
+                        leftY += 2;
+                    }
+                });
+            }
+        }
+
+        // ===== RIGHT COLUMN =====
+        
+        // Contact Section
+        if (rightY < maxRightY) {
+            drawSectionHeader('CONTACT ME AT', rightColumnX, rightY, rightColumnWidth);
+            rightY += 5;
+            
+            doc.setFontSize(7.5);
+            doc.setFont("helvetica", "normal");
+            doc.setTextColor(50, 50, 50);
+            
+            if (data.phone) {
+                doc.text(`Phone: ${data.phone}`, rightColumnX + 2, rightY);
+                rightY += 3.5;
+            }
+            const emailLines = doc.splitTextToSize(`Email: ${data.email}`, rightColumnWidth - 4);
+            doc.text(emailLines, rightColumnX + 2, rightY);
+            rightY += emailLines.length * 3.5;
+            
+            if (data.location) {
+                const locationLines = doc.splitTextToSize(`Location: ${data.location}`, rightColumnWidth - 4);
+                doc.text(locationLines, rightColumnX + 2, rightY);
+                rightY += locationLines.length * 3.5;
+            }
+            rightY += 3;
+        }
+
+        // Skills Summary
+        if (rightY < maxRightY - 10 && data.skills && data.skills.length > 0) {
+            drawSectionHeader('SKILLS SUMMARY', rightColumnX, rightY, rightColumnWidth);
+            rightY += 5;
+            
+            doc.setFontSize(7.5);
+            doc.setFont("helvetica", "normal");
+            doc.setTextColor(50, 50, 50);
+            
+            // Dynamically calculate how many skills we can fit
+            const availableSkillSpace = calculateAvailableSpace(rightY);
+            const maxSkills = Math.floor(availableSkillSpace / 3);
+            const skillsToShow = Math.min(data.skills.length, maxSkills);
+            
+            data.skills.slice(0, skillsToShow).forEach((skill) => {
+                if (rightY < maxRightY - 3) {
+                    doc.text(`• ${skill}`, rightColumnX + 2, rightY);
+                    rightY += 3;
+                }
+            });
+            rightY += 3;
+        }
+
+        // Projects (if available and space permits)
+        if (Array.isArray(data.projects) && data.projects.length > 0 && rightY < maxRightY - 15) {
+            drawSectionHeader('PROJECTS', rightColumnX, rightY, rightColumnWidth);
+            rightY += 5;
+            
+            data.projects.forEach((project, index) => {
+                if (rightY > maxRightY - 12) return;
+                
+                doc.setFontSize(7.5);
+                doc.setFont("helvetica", "bold");
+                doc.setTextColor(40, 40, 40);
+                const titleLines = doc.splitTextToSize(project.title, rightColumnWidth - 4);
+                doc.text(titleLines, rightColumnX + 2, rightY);
+                rightY += titleLines.length * 3;
+                
+                doc.setFontSize(7);
+                doc.setFont("helvetica", "normal");
+                doc.setTextColor(50, 50, 50);
+                const descLines = doc.splitTextToSize(project.description, rightColumnWidth - 4);
+                const maxDescLines = Math.min(descLines.length, 3);
+                doc.text(descLines.slice(0, maxDescLines), rightColumnX + 2, rightY);
+                rightY += maxDescLines * 2.8;
+                
+                if (project.technologies && project.technologies.length > 0) {
+                    doc.setFont("helvetica", "italic");
+                    doc.setFontSize(6.5);
+                    const techText = `Tech: ${project.technologies.slice(0, 5).join(', ')}`;
+                    const techLines = doc.splitTextToSize(techText, rightColumnWidth - 4);
+                    doc.text(techLines, rightColumnX + 2, rightY);
+                    rightY += techLines.length * 2.5 + 3;
                 }
             });
         }
 
-        // Certifications
-        checkPageBreak(20);
-        doc.setFontSize(14);
-        doc.setFont("helvetica", "bold");
-        doc.text('CERTIFICATIONS', 20, currentY);
-        currentY += 10;
-
-        if (typeof data.certifications === 'string' && data.certifications.includes('🔒')) {
-            doc.setFontSize(10);
+        // Certifications (if available and space permits)
+        if (Array.isArray(data.certifications) && data.certifications.length > 0 && rightY < maxRightY - 10) {
+            drawSectionHeader('CERTIFICATIONS', rightColumnX, rightY, rightColumnWidth);
+            rightY += 5;
+            
+            doc.setFontSize(7.5);
             doc.setFont("helvetica", "normal");
-            doc.text(data.certifications, 20, currentY);
-            currentY += 15;
-        } else if (Array.isArray(data.certifications) && data.certifications.length > 0) {
-            data.certifications.forEach((cert) => {
-                doc.setFontSize(10);
-                doc.setFont("helvetica", "normal");
-                doc.text(`• ${cert}`, 20, currentY);
-                currentY += 8;
+            doc.setTextColor(50, 50, 50);
+            
+            const availableCertSpace = calculateAvailableSpace(rightY);
+            const maxCerts = Math.floor(availableCertSpace / 3);
+            const certsToShow = Math.min(data.certifications.length, maxCerts);
+            
+            data.certifications.slice(0, certsToShow).forEach((cert) => {
+                if (rightY < maxRightY - 3) {
+                    const certLines = doc.splitTextToSize(`• ${cert}`, rightColumnWidth - 4);
+                    doc.text(certLines, rightColumnX + 2, rightY);
+                    rightY += certLines.length * 3;
+                }
             });
-        } else {
-            doc.setFontSize(10);
-            doc.setFont("helvetica", "normal");
-            doc.text('No certifications listed', 20, currentY);
-            currentY += 8;
         }
 
         doc.save('ats-optimized-cv.pdf');
@@ -372,20 +497,25 @@ const CVBoostr = () => {
         });
     };
 
-    const getScoreColor = (score: number) => {
-        if (score >= 80) return "text-cv-success";
-        if (score >= 60) return "text-cv-warning";
-        return "text-destructive";
-    };
-
     return (
         <div className="min-h-screen bg-gradient-to-br from-orange-400 via-yellow-300 to-amber-400 py-12 px-4">
             <div className="max-w-4xl mx-auto">
+                {/* Go to Dashboard Button */}
+                <div className="mb-6">
+                    <Button
+                        onClick={handleGoToDashboard}
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                    >
+                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        Go to Dashboard
+                    </Button>
+                </div>
+
                 {/* Hero Section */}
                 <div className="text-center mb-12">
                     <div className="inline-flex items-center gap-2 bg-primary/15 px-4 py-2 rounded-full mb-6">
                         <Target className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-medium text-primary">CV Boostr</span>
+                        <span className="text-sm font-large font-bold text-primary">CV Booster</span>
                     </div>
                     <h1 className="text-5xl font-bold bg-gradient-to-r from-primary to-primary bg-clip-text text-transparent mb-4">
                         Get Your ATS Compliant CV Instantly
@@ -484,7 +614,7 @@ const CVBoostr = () => {
                 </div>
 
                 {/* Generate Button */}
-                <div className="text-center mb-8">
+                <div className="flex items-center justify-center gap-4 mb-8">
                     <Button
                         onClick={generateATSCV}
                         disabled={!file || !jobDescription.trim() || isProcessing}
@@ -493,6 +623,17 @@ const CVBoostr = () => {
                     >
                         {isProcessing ? "Processing..." : "Generate ATS Compliant CV"}
                     </Button>
+                    
+                    {showResults && cvData && cvData.payment_status && (
+                        <Button
+                            onClick={downloadPDF}
+                            size="lg"
+                            className="px-8 py-3 text-lg font-semibold"
+                        >
+                            <Download className="h-5 w-5 mr-2" />
+                            Download ATS Compliant CV
+                        </Button>
+                    )}
                 </div>
 
                 {/* Processing Status */}
@@ -528,94 +669,6 @@ const CVBoostr = () => {
                             </Card>
                         )}
 
-                        {/* ATS Score and Feedback Section */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            {/* ATS Score - Left Side */}
-                            <Card className="p-8 bg-gradient-to-br from-orange-50/90 to-yellow-50/90 border-orange-200/50 shadow-elegant">
-                                <h2 className="text-2xl font-bold mb-6 text-center flex items-center justify-center gap-2">
-                                    <div className="w-2 h-8 bg-primary rounded-full"></div>
-                                    ATS Compatibility Score
-                                </h2>
-                                <div className="text-center">
-                                    <div className="relative mx-auto w-40 h-40 mb-6">
-                                        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                                            <circle
-                                                cx="50"
-                                                cy="50"
-                                                r="40"
-                                                stroke="hsl(var(--muted))"
-                                                strokeWidth="8"
-                                                fill="transparent"
-                                                className="opacity-20"
-                                            />
-                                            <circle
-                                                cx="50"
-                                                cy="50"
-                                                r="40"
-                                                stroke="hsl(var(--primary))"
-                                                strokeWidth="8"
-                                                fill="transparent"
-                                                strokeDasharray={`${(atsScore! * 251.2) / 100} 251.2`}
-                                                className="transition-all duration-1000 ease-out"
-                                                strokeLinecap="round"
-                                            />
-                                        </svg>
-                                        <div className="absolute inset-0 flex items-center justify-center">
-                                            <div className="text-center">
-                                                <div className="text-4xl font-bold text-primary">{atsScore}</div>
-                                                <div className="text-xs text-muted-foreground">out of 100</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="mb-6">
-                                        <div className={`inline-flex px-4 py-2 rounded-full text-sm font-medium ${atsScore! >= 80 ? 'bg-green-100 text-green-800 border border-green-200' :
-                                            atsScore! >= 60 ? 'bg-primary/10 text-primary border border-primary/20' :
-                                                'bg-red-100 text-red-800 border border-red-200'
-                                            }`}>
-                                            {atsScore! >= 80 ? '🎉 Excellent Score' : atsScore! >= 60 ? '✨ Good Score' : '⚠️ Needs Improvement'}
-                                        </div>
-                                    </div>
-                                    <Button
-                                        onClick={cvData.payment_status ? downloadPDF : () => toast({
-                                            title: "Upgrade Required",
-                                            description: "Please upgrade to download the complete optimized CV",
-                                            variant: "destructive"
-                                        })}
-                                        className={`px-6 py-3 font-semibold shadow-lg hover:shadow-xl transition-all ${
-                                            !cvData.payment_status ? 'opacity-50 cursor-not-allowed' : ''
-                                        }`}
-                                        size="lg"
-                                        disabled={!cvData.payment_status}
-                                    >
-                                        <Download className="h-5 w-5 mr-2" />
-                                        {cvData.payment_status ? 'Download Optimized CV' : 'Upgrade to Download'}
-                                    </Button>
-                                </div>
-                            </Card>
-
-                            {/* Feedback - Right Side */}
-                            <Card className="p-8 shadow-elegant bg-gradient-to-br from-orange-50/80 to-yellow-50/80 border-orange-200/50">
-                                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                                    <div className="w-2 h-8 bg-gradient-to-b from-primary to-primary/50 rounded-full"></div>
-                                    AI Feedback & Improvement
-                                </h2>
-                                <div className="space-y-4 max-h-80 overflow-y-auto custom-scrollbar">
-                                    {cvData.data.feedback.map((feedback, index) => (
-                                        <div key={index} className="p-4 rounded-lg border-l-4 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
-                                            <div className="flex items-start space-x-3">
-                                                <div className="p-1 rounded-full bg-primary/20">
-                                                    <CheckCircle className="h-4 w-4 text-primary flex-shrink-0" />
-                                                </div>
-                                                <div className="flex-1">
-                                                    <span className="text-sm text-foreground leading-relaxed">{feedback}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </Card>
-                        </div>
-
                         {/* CV Preview Section */}
                         <Card className="p-8 shadow-elegant bg-gradient-to-br from-orange-50/80 to-yellow-50/80 border-orange-200/50">
                             <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
@@ -630,7 +683,7 @@ const CVBoostr = () => {
                                 ) : (
                                     <div className="flex items-center justify-center h-full min-h-[400px]">
                                         <div className="text-center">
-                                                                                            <div className="bg-gradient-to-br from-orange-50/95 to-yellow-50/95 p-8 rounded-xl shadow-lg border-2 border-orange-200/30 mb-6 max-w-md mx-auto transform hover:scale-105 transition-transform duration-300">
+                                            <div className="bg-gradient-to-br from-orange-50/95 to-yellow-50/95 p-8 rounded-xl shadow-lg border-2 border-orange-200/30 mb-6 max-w-md mx-auto transform hover:scale-105 transition-transform duration-300">
                                                 <div className="space-y-3 animate-pulse">
                                                     <div className="h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded"></div>
                                                     <div className="h-3 bg-gradient-to-r from-muted to-muted/50 rounded"></div>
@@ -657,6 +710,28 @@ const CVBoostr = () => {
                                         {showCVPreview ? "Hide CV Preview" : "View Complete CV"}
                                     </Button>
                                 </div>
+                            </div>
+                        </Card>
+
+                        {/* AI Feedback Section - Full Width */}
+                        <Card className="p-8 shadow-elegant bg-gradient-to-br from-orange-50/80 to-yellow-50/80 border-orange-200/50">
+                            <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+                                <div className="w-2 h-8 bg-gradient-to-b from-primary to-primary/50 rounded-full"></div>
+                                AI Feedback & Improvement
+                            </h2>
+                            <div className="space-y-4 max-h-80 overflow-y-auto custom-scrollbar">
+                                {cvData.data.feedback.map((feedback, index) => (
+                                    <div key={index} className="p-4 rounded-lg border-l-4 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
+                                        <div className="flex items-start space-x-3">
+                                            <div className="p-1 rounded-full bg-primary/20">
+                                                <CheckCircle className="h-4 w-4 text-primary flex-shrink-0" />
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-sm text-foreground leading-relaxed">{feedback}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </Card>
                     </div>

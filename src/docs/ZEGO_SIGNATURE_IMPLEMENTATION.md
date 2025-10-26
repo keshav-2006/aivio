@@ -19,10 +19,10 @@ The following ZegoCloud endpoints were already implemented in the dual architect
 - `GET http://localhost:3001/api/zego/digital-humans` - Get available digital humans list
 - `GET http://localhost:3001/api/zego/digital-human/:id` - Get specific digital human details (Name, Avatar, Actions, Preview URLs)
 - `GET http://localhost:3001/api/zego/timbres` - Get available timbres list (voice options with language/gender info)
-- `POST http://localhost:3001/api/zego/create-stream-task` - Create digital human stream task
-- `GET http://localhost:3001/api/zego/stream-task/:taskId/status` - Get stream task status
+- `POST http://localhost:3001/api/zego/create-stream-task` - Create digital human stream task for live video streaming
+- `GET http://localhost:3001/api/zego/stream-task/:taskId/status` - Get stream task status with real-time monitoring
+- `POST http://localhost:3001/api/zego/stop-stream-task` - Stop digital human stream task (resolves concurrent limits)
 - `POST http://localhost:3001/api/zego/drive-by-rtc-stream` - Drive digital human by RTC stream
-- `POST http://localhost:3001/api/zego/stop-stream-task` - Stop digital human stream task
 
 ### 2. Core Backend Functions ✅
 
@@ -123,6 +123,10 @@ The backend generates these common parameters for all ZegoCloud API requests:
 - 🔑 **Generate Token** - Creates RTC token for room access
 - 👥 **Get All Digital Humans** - Retrieves complete list of available digital humans
 - 🎵 **Get Timbres** - Retrieves available voice timbres (language, gender, age info)
+- 🎬 **Create Stream Task** - Creates digital human video stream task for live broadcasting
+- 📊 **Get Task Status** - Monitors real-time status of digital human stream tasks
+- 🛑 **Stop Task** - Stops individual digital human stream tasks
+- 🚫 **Stop All Tasks** - Bulk stops all tracked stream tasks (resolves concurrent limits)
 - 🔍 **Get Digital Human Details** - Fetches detailed information (avatar, actions, preview URLs) for each digital human
 - 🎯 **Get Details by ID** - Fetches details for specific Digital Human ID
 

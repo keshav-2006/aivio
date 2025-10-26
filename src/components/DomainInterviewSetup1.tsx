@@ -10,6 +10,7 @@ import { Clock, Briefcase, CheckCircle, AlertCircle } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
+// ZegoCloudService import removed - only used in StreamingInterview
 
 const DomainInterviewSetup1 = () => {
   // const navigate = useNavigate();
@@ -121,6 +122,26 @@ const DomainInterviewSetup1 = () => {
       // Store dynamic interview data from backend
       localStorage.setItem('first_question', data.first_question || "Hello! I'm your AI interviewer. Let's start with your interview. Please tell me about yourself.");
       localStorage.setItem('interview_instructions', data.instructions || '');
+      
+      // Initialize ZegoCloud service for video call
+      try {
+        // Store ZegoCloud configuration for later use
+        const roomId = `interview_${interviewId}`;
+        const userName = `User_${userId}`;
+        
+        localStorage.setItem('zego_room_id', roomId);
+        localStorage.setItem('zego_user_id', userId);
+        localStorage.setItem('zego_user_name', userName);
+        
+        console.log('ZegoCloud configuration stored:', {
+          roomId,
+          userId,
+          userName
+        });
+      } catch (zegoError) {
+        console.error('Error setting up ZegoCloud configuration:', zegoError);
+        // Don't fail the interview setup if ZegoCloud fails
+      }
       
       console.log('Interview data initialized with session from backend');
       toast.success("Interview session created successfully!");

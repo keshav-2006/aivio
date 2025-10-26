@@ -2658,6 +2658,87 @@ app.post('/api/zego/drive-by-rtc-stream', async (req, res) => {
   }
 });
 
+// Drive Digital Human By Audio
+app.post('/api/zego/drive-by-audio', async (req, res) => {
+  try {
+    const { taskId, audioUrl, interruptMode = 0 } = req.body;
+    console.log('🎵 [ZEGO] Driving digital human by audio:', { taskId, audioUrl, interruptMode });
+    
+    if (!process.env.ZEGO_APP_ID || !process.env.ZEGO_SERVER_SECRET) {
+      return res.status(500).json({ 
+        error: 'ZegoCloud configuration missing',
+        details: 'Please set ZEGO_APP_ID and ZEGO_SERVER_SECRET environment variables'
+      });
+    }
+
+    if (!taskId) {
+      return res.status(400).json({ 
+        error: 'taskId is required' 
+      });
+    }
+
+    if (!audioUrl) {
+      return res.status(400).json({ 
+        error: 'audioUrl is required' 
+      });
+    }
+
+    // Validate audio URL format
+    if (!audioUrl.match(/\.(mp3|wav)$/i)) {
+      return res.status(400).json({ 
+        error: 'audioUrl must be a valid MP3 or WAV file URL' 
+      });
+    }
+
+    // Validate interrupt mode
+    if (![0, 1].includes(interruptMode)) {
+      return res.status(400).json({ 
+        error: 'interruptMode must be 0 (queue) or 1 (interrupt)' 
+      });
+    }
+
+    const bodyParams = {
+      TaskId: taskId,
+      AudioUrl: audioUrl,
+      InterruptMode: interruptMode
+    };
+
+    console.log('📋 [ZEGO] Request body parameters:', JSON.stringify(bodyParams, null, 2));
+
+    const response = await makeZegoRequest('DriveByAudio', bodyParams);
+    
+    if (response.Code !== 0) {
+      throw new Error(`Failed to drive digital human by audio: ${response.Message}`);
+    }
+
+    console.log('✅ [ZEGO] Digital human driven by audio:', {
+      taskId,
+      audioUrl,
+      interruptMode,
+      driveId: response.Data.DriveId,
+      requestId: response.RequestId
+    });
+
+    res.json({
+      success: true,
+      drive_task: {
+        drive_id: response.Data.DriveId,
+        task_id: taskId,
+        audio_url: audioUrl,
+        interrupt_mode: interruptMode
+      },
+      requestId: response.RequestId
+    });
+
+  } catch (error) {
+    console.error('❌ [ZEGO] Drive by audio error:', error);
+    res.status(500).json({ 
+      error: 'Failed to drive digital human by audio',
+      details: error.message 
+    });
+  }
+});
+
 // Stop Digital Human Stream Task
 app.post('/api/zego/stop-stream-task', async (req, res) => {
   try {
@@ -2884,6 +2965,121 @@ app.get('/api/zego/test-signature', async (req, res) => {
   }
 });
 
+// Upload AI audio response to Cloudinary
+app.post('/api/upload-ai-audio', upload.single('audio'), async (req, res) => {
+  console.log('🎵 [BACKEND] AI audio upload request received:', {
+    interview_id: req.body.interview_id,
+    response_id: req.body.response_id,
+    hasFile: !!req.file,
+    fileSize: req.file?.size,
+    mimetype: req.file?.mimetype,
+    timestamp: new Date().toISOString()
+  });
+  
+  try {
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      console.error('❌ [BACKEND] Cloudinary configuration missing for AI audio upload');
+      return res.status(500).json({ 
+        error: 'Cloudinary configuration missing on server',
+        details: 'Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET environment variables'
+      });
+    }
+
+    if (!req.file) {
+      console.error('❌ [BACKEND] No audio file provided in AI audio upload');
+      return res.status(400).json({ error: 'No audio file provided' });
+    }
+
+    const { buffer, mimetype, originalname } = req.file;
+    const interviewId = req.body.interview_id || 'unknown';
+    const responseId = req.body.response_id || 'unknown';
+    const timestamp = Date.now();
+
+    console.log('📤 [BACKEND] Starting Cloudinary upload for AI audio:', {
+      originalname,
+      mimetype,
+      size: buffer.length,
+      sizeInMB: Math.round(buffer.length / 1024 / 1024 * 100) / 100,
+      interviewId,
+      responseId,
+      cloudinaryFolder: 'ai-audio-responses'
+    });
+
+    // Upload to Cloudinary as audio resource
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'auto', // Auto-detect audio type
+          folder: 'ai-audio-responses',
+          public_id: `ai-audio-responses/${interviewId}/${responseId}_${timestamp}`,
+          overwrite: true,
+          format: 'mp3', // Convert to MP3 for consistency
+        },
+        (error, result) => {
+          if (error) {
+            console.error('❌ [BACKEND] Cloudinary AI audio upload error:', error);
+            reject(error);
+          } else {
+            console.log('✅ [BACKEND] Cloudinary AI audio upload successful:', {
+              public_id: result.public_id,
+              secure_url: result.secure_url,
+              bytes: result.bytes,
+              duration: result.duration,
+              responseId: responseId,
+              interviewId: interviewId
+            });
+            resolve(result);
+          }
+        }
+      );
+
+      uploadStream.end(buffer);
+    });
+
+    // Log AI audio upload completion
+    const responseData = {
+      success: true,
+      message: 'AI audio response uploaded successfully to Cloudinary',
+      data: {
+        public_id: uploadResult.public_id,
+        secure_url: uploadResult.secure_url,
+        url: uploadResult.url,
+        bytes: uploadResult.bytes,
+        format: uploadResult.format,
+        duration: uploadResult.duration || null,
+        resource_type: uploadResult.resource_type,
+        interview_id: interviewId,
+        response_id: responseId,
+        upload_timestamp: new Date().toISOString()
+      }
+    };
+
+    console.log('📤 [BACKEND] Sending AI audio upload response to frontend:', {
+      success: true,
+      responseId: responseId,
+      interviewId: interviewId,
+      cloudinaryUrl: uploadResult.secure_url,
+      fileSize: uploadResult.bytes,
+      duration: uploadResult.duration
+    });
+
+    res.json(responseData);
+
+  } catch (error) {
+    console.error('❌ [BACKEND] AI audio upload error:', {
+      message: error.message,
+      stack: error.stack?.substring(0, 200),
+      interview_id: req.body.interview_id,
+      response_id: req.body.response_id,
+      timestamp: new Date().toISOString()
+    });
+    res.status(500).json({ 
+      error: 'Failed to upload AI audio response',
+      details: error.message 
+    });
+  }
+});
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() });
@@ -2921,6 +3117,7 @@ app.listen(PORT, () => {
   console.log('   🔑 GET  /api/token - WebRTC ephemeral token generation');
   console.log('   📄 POST /api/profile/build - Profile building with resume parsing');
   console.log('   📸 POST /api/upload-photo - Photo upload to Cloudinary');
+  console.log('   🎵 POST /api/upload-ai-audio - Upload AI audio responses to Cloudinary');
   console.log('   🤖 POST /api/analyze-attire-openai - Professional presentation analysis');
   console.log('   📊 POST /api/structure-analysis - Analysis structuring and merging');
   console.log('   🔄 POST /api/analyze-interview-fallback - Fallback interview analysis (when WebRTC fails)');
@@ -2930,6 +3127,7 @@ app.listen(PORT, () => {
   console.log('   🎬 POST /api/zego/create-stream-task - Create digital human stream task');
   console.log('   📊 GET  /api/zego/stream-task/:taskId/status - Get stream task status');
   console.log('   🎤 POST /api/zego/drive-by-rtc-stream - Drive digital human by RTC stream');
+  console.log('   🎵 POST /api/zego/drive-by-audio - Drive digital human by audio');
   console.log('   🛑 POST /api/zego/stop-stream-task - Stop digital human stream task');
   console.log('   🔑 POST /api/zego/token - Generate ZEGO RTC token for room access');
   console.log('   🧪 GET  /api/zego/test-token - Test ZEGO token generation methods');
