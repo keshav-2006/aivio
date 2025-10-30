@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StepIndicator } from "@/components/StepIndicator";
-import { Play } from "lucide-react";
+import { Play, ArrowLeft } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
 
@@ -18,12 +18,47 @@ const Welcome = () => {
     { id: 5, title: "Interview", status: "upcoming" as const },
   ];
 
+  const handleGoToDashboard = () => {
+    // Get user role from localStorage
+    const userRole = typeof window !== 'undefined' ? localStorage.getItem('role') : null;
+    
+    // Navigate to appropriate dashboard based on role
+    switch(userRole) {
+        case 'candidate':
+            router.push('/candidate-dashboard');
+            break;
+        case 'recruiter':
+            router.push('/recruiter-dashboard');
+            break;
+        case 'tpo':
+            router.push('/tpo-dashboard');
+            break;
+        case 'admin':
+            router.push('/admin');
+            break;
+        default:
+            router.push('/dashboard');
+            break;
+    }
+  };
+
   const handleBeginInterview = () => {
     router.push("/profile-builder");
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-200 via-yellow-200 to-orange-300">
+      {/* Go to Dashboard Button */}
+      <div className="container mx-auto px-4 pt-6">
+        <Button
+          onClick={handleGoToDashboard}
+          className="bg-primary hover:bg-primary/90 text-primary-foreground"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Go to Dashboard
+        </Button>
+      </div>
+
       <StepIndicator steps={steps} currentStep={1} />
 
       <div className="flex items-center justify-center px-4 py-12">
@@ -42,7 +77,7 @@ const Welcome = () => {
               Welcome to Your AI Interview
             </h1>
             <p className="text-lg text-gray-600 leading-relaxed max-w-lg mx-auto">
-              You'll be asked few questions. Take your time to think and answer clearly. You are advised to spend 2 minutes per question.
+              You&apos;ll be asked few questions. Take your time to think and answer clearly. You are advised to spend 2 minutes per question.
             </p>
           </div>
 

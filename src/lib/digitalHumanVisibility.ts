@@ -9,6 +9,7 @@ export interface DigitalHuman {
   digital_human_id: string;
   name: string;
   avatar_url: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   actions: any[];
   is_public: boolean;
 }

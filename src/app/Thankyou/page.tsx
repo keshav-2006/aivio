@@ -2,7 +2,7 @@
 import InterviewComplete from '@/components/Thankyou'
 import React, { useEffect } from 'react'
 
-const page = () => {
+const Page = () => {
   useEffect(() => {
     // Check if page has already been reloaded in this session
     const hasReloaded = sessionStorage.getItem('thankyou-reloaded')
@@ -27,4 +27,4 @@ const page = () => {
   )
 }
 
-export default page
+export default Page

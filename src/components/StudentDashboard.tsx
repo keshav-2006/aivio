@@ -5,20 +5,11 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
-    Upload,
     Edit,
-    Building2,
-    Briefcase,
-    Send,
     CheckCircle,
     Trophy,
     X,
-    Download,
-    ChevronRight,
-    Filter,
-    Star,
     HelpCircle,
     Menu,
     Home,
@@ -27,20 +18,16 @@ import {
     BarChart3,
     LogOut,
     ChevronLeft,
-    Users,
     Calendar,
-    Target,
-    TrendingUp,
+    Download,
     Clock,
-    Award,
     Brain,
     Zap,
     Mail,
     Phone,
     MapPin,
     GraduationCap,
-    Shield,
-    Activity
+    Shield
 } from 'lucide-react'
 
 interface TPOAnnouncement {
@@ -56,6 +43,7 @@ interface TPOAnnouncement {
     };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 interface Interview {
     id: string
     type: string
@@ -69,6 +57,7 @@ const AIDashboard = () => {
     const [showReportModal, setShowReportModal] = useState(false);
     const [interviewId, setInterviewId] = useState('');
     const [downloading, setDownloading] = useState(false);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [tpoJobs, setTpoJobs] = useState<TPOAnnouncement[]>([]);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState('dashboard');
@@ -253,12 +242,13 @@ const AIDashboard = () => {
     )
 
 // Tabs component for services
-function ServicesTabs({ services, navigateToPage, openReportModal }) {
+function ServicesTabs({ services , navigateToPage, openReportModal }: { services: any, navigateToPage: (href: string) => void, openReportModal: () => void }) {
     const [activeTab, setActiveTab] = useState(0);
     // Add openReportModal prop
     return (
         <div>
             <div className="flex border-b border-orange-200 mb-4">
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 {services.map((service: any, idx: number) => (
                     <button
                         key={service.name}
@@ -507,7 +497,7 @@ function ServicesTabs({ services, navigateToPage, openReportModal }) {
 
                                 setShowReportModal(false);
                                 setInterviewId("");
-                                } catch (error) {
+                                } catch {
                                 alert("Error downloading report: ");
                                 } finally {
                                 setDownloading(false);

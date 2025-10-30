@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StepIndicator } from "@/components/StepIndicator";
-import { User, Code, ArrowRight, Router } from "lucide-react";
+import { User, Code, ArrowRight } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
 
@@ -37,7 +37,7 @@ const InterviewType = () => {
               Choose Your Interview Type
             </h1>
             <p className="text-lg text-gray-600">
-              Select the type of AI interview you'd like to take
+              Select the type of AI interview you&apos;d like to take
             </p>
           </div>
 

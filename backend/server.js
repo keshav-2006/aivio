@@ -49,6 +49,33 @@ app.use(express.text({ type: ["application/sdp", "text/plain"] }));
 // In-memory storage for interview sessions (in production, use a database)
 const interviewSessions = new Map();
 
+// Normalize incoming role/domain to match prompt keys
+function normalizeDomainOrRole(value) {
+  if (!value || typeof value !== 'string') return '';
+  const v = value.trim();
+  // Domain code aliases → full names used in domainPrompts
+  const DOMAIN_CODE_MAP = {
+    'OS': 'Operating System',
+    'DBMS': 'Database Management System',
+    'Networks': 'Computer Networks',
+  };
+
+  // Common loose matches
+  const LOWER_MAP = {
+    'operating systems': 'Operating System',
+    'operating system': 'Operating System',
+    'database': 'Database Management System',
+    'dbms': 'Database Management System',
+    'network': 'Computer Networks',
+    'networks': 'Computer Networks',
+  };
+
+  if (DOMAIN_CODE_MAP[v]) return DOMAIN_CODE_MAP[v];
+  const lower = v.toLowerCase();
+  if (LOWER_MAP[lower]) return LOWER_MAP[lower];
+  return value; // return as-is for exact prompt key matches (e.g., role names)
+}
+
 // Function to personalize profile prompts based on profile data
 function personalizeProfilePrompts(basePrompts, profileData, role) {
   let personalizedInstructions = basePrompts.instructions;
@@ -220,7 +247,8 @@ app.get('/api/token', async (req, res) => {
   });
   
   try {
-    const { domain, interview_id } = req.query;
+    const { domain: rawDomain, interview_id } = req.query;
+    const domain = normalizeDomainOrRole(rawDomain);
     const apiKey = process.env.OPENAI_API_KEY;
     
     if (!apiKey) {
@@ -247,7 +275,7 @@ app.get('/api/token', async (req, res) => {
         // For real-time speech-to-speech, the model maintains context automatically
         // No need to inject conversation history - it's handled by the WebRTC session
         domainConfig = {
-          instructions: session.instructions + '\n\nThis is a real-time speech-to-speech interview. Respond naturally and conversationally, maintaining context throughout the entire conversation. If the candidate is silent for more than 10-15 seconds, gently remind them to respond with phrases like "Please take your time to answer" or "I\'m listening, please go ahead." Do NOT restart or loop back to the beginning if the candidate says "start from first", "start over", "begin again", or similar requests. Instead, politely redirect them to continue from where you are in the interview.',
+          instructions: session.instructions + '\n\nThis is a real-time speech-to-speech interview. Respond naturally and conversationally, maintaining context throughout the entire conversation.\n\nCRITICAL: NEVER repeat questions you have already asked. NEVER repeat statements or information you have already mentioned. Track conversation progress mentally - remember what topics have been covered. Always move forward to new questions or deeper follow-ups. Progress through topics systematically without repeating previously asked questions. Make the interview feel like a natural, real-time conversation with continuous forward momentum.\n\nIf the candidate is silent for more than 10-15 seconds, gently remind them to respond with phrases like "Please take your time to answer" or "I\'m listening, please go ahead." Do NOT restart or loop back to the beginning if the candidate says "start from first", "start over", "begin again", or similar requests. Instead, politely redirect them to continue from where you are in the interview.',
           firstQuestion: session.firstQuestion
         };
         console.log(`🎯 [BACKEND] Using personalized instructions for WebRTC interview ${interview_id} for ${session.role}`);
@@ -261,14 +289,15 @@ app.get('/api/token', async (req, res) => {
         // This is a profile-based interview with a role
         domainConfig = rolePrompts[domain];
         // Add real-time speech context
-        domainConfig.instructions += '\n\nThis is a real-time speech-to-speech interview. Respond naturally and conversationally, maintaining context throughout the entire conversation. If the candidate is silent for more than 10-15 seconds, gently remind them to respond with phrases like "Please take your time to answer" or "I\'m listening, please go ahead." Do NOT restart or loop back to the beginning if the candidate says "start from first", "start over", "begin again", or similar requests. Instead, politely redirect them to continue from where you are in the interview.';
+        domainConfig.instructions += '\n\nThis is a real-time speech-to-speech interview. Respond naturally and conversationally, maintaining context throughout the entire conversation.\n\nCRITICAL: NEVER repeat questions you have already asked. NEVER repeat statements or information you have already mentioned. Track conversation progress mentally - remember what topics have been covered. Always move forward to new questions or deeper follow-ups. Progress through topics systematically without repeating previously asked questions. Make the interview feel like a natural, real-time conversation with continuous forward momentum.\n\nIf the candidate is silent for more than 10-15 seconds, gently remind them to respond with phrases like "Please take your time to answer" or "I\'m listening, please go ahead." Do NOT restart or loop back to the beginning if the candidate says "start from first", "start over", "begin again", or similar requests. Instead, politely redirect them to continue from where you are in the interview.';
         console.log(`🎯 [BACKEND] Using role prompts for profile-based WebRTC interview: ${domain}`);
         console.log(`📝 [BACKEND] Role-based instructions length:`, domainConfig.instructions.length, 'characters');
       } else {
         // This is a domain-based interview
-        domainConfig = domainPrompts[domain] || domainPrompts['Computer Networks'];
+        const normalizedDomain = normalizeDomainOrRole(domain);
+        domainConfig = domainPrompts[normalizedDomain] || domainPrompts['Computer Networks'];
         // Add real-time speech context
-        domainConfig.instructions += '\n\nThis is a real-time speech-to-speech interview. Respond naturally and conversationally, maintaining context throughout the entire conversation. If the candidate is silent for more than 10-15 seconds, gently remind them to respond with phrases like "Please take your time to answer" or "I\'m listening, please go ahead." Do NOT restart or loop back to the beginning if the candidate says "start from first", "start over", "begin again", or similar requests. Instead, politely redirect them to continue from where you are in the interview.';
+        domainConfig.instructions += '\n\nThis is a real-time speech-to-speech interview. Respond naturally and conversationally, maintaining context throughout the entire conversation.\n\nCRITICAL: NEVER repeat questions you have already asked. NEVER repeat statements or information you have already mentioned. Track conversation progress mentally - remember what topics have been covered. Always move forward to new questions or deeper follow-ups. Progress through topics systematically without repeating previously asked questions. Make the interview feel like a natural, real-time conversation with continuous forward momentum.\n\nIf the candidate is silent for more than 10-15 seconds, gently remind them to respond with phrases like "Please take your time to answer" or "I\'m listening, please go ahead." Do NOT restart or loop back to the beginning if the candidate says "start from first", "start over", "begin again", or similar requests. Instead, politely redirect them to continue from where you are in the interview.';
         console.log(`🎯 [BACKEND] Using domain prompts for domain-based WebRTC interview: ${domain}`);
         console.log(`📝 [BACKEND] Domain-based instructions length:`, domainConfig.instructions.length, 'characters');
       }
@@ -681,7 +710,8 @@ app.post('/api/structure-analysis', async (req, res) => {
 // Create interview session endpoint
 app.post('/api/interview/session', async (req, res) => {
   try {
-    const { type, role, duration, interview_id, profile_data } = req.body;
+    const { type, role: rawRole, duration, interview_id, profile_data } = req.body;
+    const role = normalizeDomainOrRole(rawRole);
     
     if (!type || !role || !duration || !interview_id) {
       return res.status(400).json({ 
@@ -718,7 +748,8 @@ app.post('/api/interview/session', async (req, res) => {
     } else {
       // For domain interviews, use domain-specific prompts
       // Note: role parameter contains the domain (Networks, DBMS, OS)
-      prompts = domainPrompts[role] || domainPrompts['Computer Networks'];
+      const normalizedDomain = normalizeDomainOrRole(role);
+      prompts = domainPrompts[normalizedDomain] || domainPrompts['Computer Networks'];
       console.log(`Using domain prompts for domain: ${role}`);
     }
 

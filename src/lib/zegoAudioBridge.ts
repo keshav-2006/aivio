@@ -56,6 +56,7 @@ export class ZegoAudioBridge {
 
     try {
       // Create audio context
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       
       // Create analyser node

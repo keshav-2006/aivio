@@ -96,10 +96,6 @@ export class OpenAITTSService {
       this.currentAudio = null;
     }
   }
-
-  cleanup(): void {
-    this.stop();
-  }
 }
 
 // Factory function to create OpenAI TTS service

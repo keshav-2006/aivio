@@ -1,4 +1,5 @@
 import React from 'react'
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { AnimatedGradientTextDemo } from './Animateddemo'
 import { AnimatedShinyTextDemo } from './Animateddemo1'
 

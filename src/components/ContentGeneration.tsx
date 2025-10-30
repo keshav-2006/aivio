@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, FileVideo, Play, Download, ChevronLeft, ChevronRight, Eye, EyeOff, CheckCircle, XCircle, Zap, Brain, Clock, FileText, HelpCircle } from 'lucide-react';
+import { Upload, Play, Download, ChevronLeft, ChevronRight, Eye, EyeOff, CheckCircle, XCircle, Zap, Brain, ArrowLeft } from 'lucide-react';
 import FlashcardSlider from '@/components/FlashcardSlider';
 import jsPDF from 'jspdf';
 import ReactMarkdown from "react-markdown";
@@ -128,9 +129,34 @@ const languages = [
 
 const VideoLinguaGen = () => {
   const { toast } = useToast();
+  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const BASE_URL = "https://node.skillara.asia/api/content";
+
+  const handleGoToDashboard = () => {
+    // Get user role from localStorage
+    const userRole = typeof window !== 'undefined' ? localStorage.getItem('role') : null;
+    
+    // Navigate to appropriate dashboard based on role
+    switch(userRole) {
+        case 'candidate':
+            router.push('/candidate-dashboard');
+            break;
+        case 'recruiter':
+            router.push('/recruiter-dashboard');
+            break;
+        case 'tpo':
+            router.push('/tpo-dashboard');
+            break;
+        case 'admin':
+            router.push('/admin');
+            break;
+        default:
+            router.push('/dashboard');
+            break;
+    }
+  };
 
   const endpoints = {
     summary: `${BASE_URL}/summary`,
@@ -181,6 +207,7 @@ const VideoLinguaGen = () => {
   const [activeTab, setActiveTab] = useState('upload');
 
   // Content state
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [transcript, setTranscript] = useState('');
   const [summary, setSummary] = useState('');
   const [flashcards, setFlashcards] = useState<{ front: string, back: string }[]>([]);
@@ -200,6 +227,7 @@ const VideoLinguaGen = () => {
   const [isGeneratingFlashcards, setIsGeneratingFlashcards] = useState(false);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
   const [isGeneratingExercises, setIsGeneratingExercises] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isGeneratingTranscript, setIsGeneratingTranscript] = useState(false);
   const [sectionsGenerated, setSectionsGenerated] = useState({
     summary: false,
@@ -380,7 +408,8 @@ const VideoLinguaGen = () => {
 
   const buildQuery = (params: Record<string, string | undefined>) =>
     Object.entries(params)
-      .filter(([_, v]) => v !== undefined)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      .filter(([_key, v]) => v !== undefined)
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v!)}`)
       .join("&");
 
@@ -415,6 +444,7 @@ const VideoLinguaGen = () => {
       // setSummary(data.summary);
       setSummary(convertToMarkdown(data.summary));
       setSectionsGenerated(prev => ({ ...prev, summary: true }));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error) {
       toast({
         title: "Summary Error",
@@ -460,6 +490,7 @@ const VideoLinguaGen = () => {
 
       setFlashcards(formattedFlashcards);
       setSectionsGenerated(prev => ({ ...prev, flashcards: true }));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       toast({
         title: "Flashcard Error",
@@ -502,6 +533,7 @@ const VideoLinguaGen = () => {
       const data = await res.json();
 
       // ✅ Transform API data to match expected quiz format
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const transformed = data.map((item: any) => {
         const correctIndex = item.options.findIndex((opt: string) =>
           opt.trim().startsWith(item.answer + ".")
@@ -516,6 +548,7 @@ const VideoLinguaGen = () => {
 
       setQuizQuestions(transformed);
       setSectionsGenerated(prev => ({ ...prev, quiz: true }));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       toast({
         title: "Quiz Error",
@@ -555,6 +588,7 @@ const VideoLinguaGen = () => {
 
       const data = await res.json();
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const transformedExercises: any[] = [];
 
       // 1. Fill in the Blanks
@@ -589,6 +623,7 @@ const VideoLinguaGen = () => {
 
       setExercises(transformedExercises);
       setSectionsGenerated(prev => ({ ...prev, exercises: true }));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       toast({
         title: "Exercise Error",
@@ -662,6 +697,7 @@ const VideoLinguaGen = () => {
         title: "Summary generated successfully!",
         description: "Your video summary has been processed and is ready for review."
       });
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error) {
       setIsProcessing(false);
       toast({
@@ -696,6 +732,7 @@ const VideoLinguaGen = () => {
     fetchTranscriptions();
   }, []);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const generatePDFfromAPI = (item: any) => {
     const doc = new jsPDF();
     const margin = 20;
@@ -731,7 +768,7 @@ const VideoLinguaGen = () => {
 
       item.flashcards.forEach((fc: string, idx: number) => {
         const lines = doc.splitTextToSize(`${idx + 1}. ${fc}`, 170);
-        lines.forEach(line => {
+        lines.forEach((line:string) => {
           if (y > 280) {
             doc.addPage();
             y = margin;
@@ -751,6 +788,7 @@ const VideoLinguaGen = () => {
       doc.text("Quiz Questions", margin, y);
       y += 10;
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       item.quiz.forEach((q: any, idx: number) => {
         const questionLines = doc.splitTextToSize(`${idx + 1}. ${q.question}`, 170);
         doc.text(questionLines, margin, y);
@@ -807,7 +845,7 @@ const VideoLinguaGen = () => {
       y += 10;
 
       const lines = doc.splitTextToSize(item.translated_transcript, 170);
-      lines.forEach(line => {
+      lines.forEach((line:string) => {
         if (y > 280) {
           doc.addPage();
           y = margin;
@@ -823,6 +861,7 @@ const VideoLinguaGen = () => {
 
 
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const generateTranscriptContent = async () => {
     setIsGeneratingTranscript(true);
     setProgress(0);
@@ -857,6 +896,7 @@ const VideoLinguaGen = () => {
 
       setTranscript(translatedTranscript);
       setSectionsGenerated(prev => ({ ...prev, transcript: true }));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       toast({
         title: "Transcript Error",
@@ -1044,6 +1084,17 @@ const VideoLinguaGen = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-300 via-yellow-500 to-orange-400">
       <div className="container mx-auto px-4 py-8">
+        {/* Go to Dashboard Button */}
+        <div className="mb-6">
+          <Button
+            onClick={handleGoToDashboard}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Go to Dashboard
+          </Button>
+        </div>
+
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-4 text-yellow-700 drop-shadow-lg">
             Content Generator

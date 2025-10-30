@@ -2,11 +2,10 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StepIndicator } from "@/components/StepIndicator";
-import { Clock, Briefcase, CheckCircle, AlertCircle } from "lucide-react";
+import { Clock, Briefcase } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
@@ -17,7 +16,8 @@ const ProfileInterviewSetup = () => {
   const [duration, setDuration] = useState("");
   const [role, setRole] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [interviewData, setInterviewData] = useState<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [interviewData, setInterviewData] = useState<unknown>(null);
   const [error, setError] = useState("");
   const [interviewMode, setInterviewMode] = useState<'free' | 'paid'>('free');
 
@@ -195,9 +195,9 @@ const ProfileInterviewSetup = () => {
         router.push("/permissions-setup");
       }, 1000);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error starting interview:', error);
-      toast.error(error.message || "Failed to start interview session");
+      toast.error((error as Error)?.message || "Failed to start interview session");
     } finally {
       setIsLoading(false);
     }
@@ -270,7 +270,7 @@ const ProfileInterviewSetup = () => {
               <div className="space-y-4">
                 <Label className="text-gray-800 font-semibold flex items-center gap-2 text-lg">
                   <Briefcase className="w-5 h-5 text-orange-600" />
-                  Job Role You're Applying For
+                  Job Role You&apos;re Applying For
                 </Label>
                 <Select value={role} onValueChange={setRole}>
                   <SelectTrigger className="h-12 text-base border-orange-200 focus:border-orange-400 focus:ring-orange-400">

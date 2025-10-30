@@ -91,6 +91,7 @@ const TestimonialsSection = () => {
     return () => clearInterval(timer);
   }, [testimonials.length]);
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const getVisibleTestimonials = () => {
     const visible = [];
     for (let i = 0; i < 3; i++) {

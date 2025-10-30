@@ -62,13 +62,13 @@ const FeedbackSection = () => {
             Get In Touch
           </Badge>
           <h2 className="text-3xl md:text-4xl font-bold mb-4 text-white">
-            We'd Love to{' '}
+            We&apos;d Love to{' '}
             <span className="text-orange-100">
               Hear From You
             </span>
           </h2>
           <p className="text-lg text-white/90 max-w-2xl mx-auto">
-            Have questions or feedback? Send us a message and we'll respond quickly.
+            Have questions or feedback? Send us a message and we&apos;ll respond quickly.
           </p>
         </div>
 
@@ -77,9 +77,9 @@ const FeedbackSection = () => {
             {/* Contact Info */}
             <div className="space-y-6">
               <div>
-                <h3 className="text-xl font-bold mb-3 text-white">Let's Start a Conversation</h3>
+                  <h3 className="text-xl font-bold mb-3 text-white">Let&apos;s Start a Conversation</h3>
                 <p className="text-white/90 leading-relaxed text-sm">
-                  Whether you're a student or institution - we're here to help transform your experience.
+                  Whether you&apos;re a student or institution - we&apos;re here to help transform your experience.
                 </p>
               </div>
 

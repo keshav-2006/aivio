@@ -263,7 +263,7 @@ const InterviewComplete = () => {
 
             {/* What's Next */}
             <div className="text-center space-y-4">
-              <h3 className="text-xl font-semibold text-foreground">What's Next?</h3>
+              <h3 className="text-xl font-semibold text-foreground">What&apos;s Next?</h3>
               <p className="text-muted-foreground">
                 Our AI has analyzed your responses across multiple dimensions including 
                 technical skills, communication, problem-solving, and more.

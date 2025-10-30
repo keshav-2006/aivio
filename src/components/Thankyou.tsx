@@ -63,7 +63,9 @@ const InterviewComplete = () => {
   const handleViewAnalysis = async () => {
     try {
       const sessionId = typeof window !== 'undefined' ? localStorage.getItem('interview_id') : null;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const publicUrl = typeof window !== 'undefined' ? localStorage.getItem('interview_video_public_url') : null;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const fileName = typeof window !== 'undefined' ? localStorage.getItem('interview_video_file_name') : null;
       const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
       
@@ -87,6 +89,7 @@ const InterviewComplete = () => {
         setIsAnalyzing(true);
         const t = toast.loading('Structuring your analysis report...');
         try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const payload: any = {
             interview_id: sessionId
           };
@@ -234,6 +237,7 @@ const InterviewComplete = () => {
       setIsAnalyzing(true);
 
       // Show loading toast
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const loadingToast = toast.loading('Processing interview analysis... This may take a few moments.');
       
       // Unreachable in current flow

@@ -1963,7 +1963,7 @@ const ProfessionalInterview = ({ textOnly = false }: { textOnly?: boolean }) => 
                         Concluding Message
                       </div>
                       <p className="text-green-800 leading-relaxed text-xs sm:text-sm italic">
-                        "Thank you for participating in this interview! It was a pleasure getting to know you. Your responses have been saved and will be reviewed shortly. Have a great day!"
+                        &quot;Thank you for participating in this interview! It was a pleasure getting to know you. Your responses have been saved and will be reviewed shortly. Have a great day!&quot;
                       </p>
                     </div>
                   ) : (

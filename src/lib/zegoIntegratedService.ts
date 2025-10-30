@@ -232,7 +232,7 @@ class ZegoIntegratedService {
    * Start publishing AI audio to ZegoCloud RTC
    */
   private async startAIAudioPublishing(
-    zegoService: ZegoCloudService,
+    zegoService: ZegoCloudService | ZegoCloudServiceFallback,
     streamId: string,
     audioElement: HTMLAudioElement
   ): Promise<void> {
@@ -312,6 +312,7 @@ class ZegoIntegratedService {
   /**
    * Update lip-sync configuration
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   updateLipSyncConfig(sessionId: string, config: any): void {
     const session = this.activeSessions.get(sessionId);
     if (session) {
@@ -402,6 +403,20 @@ class ZegoIntegratedService {
     }
 
     console.log('✅ [ZEGO-INTEGRATED] All sessions cleaned up');
+  }
+
+  /**
+   * Fetch available digital humans via ZegoCloud API
+   */
+  async getDigitalHumans(): Promise<DigitalHuman[]> {
+    try {
+      const svc = new ZegoCloudService(this.config.appId, this.config.serverSecret);
+      const list = await svc.getDigitalHumanList();
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      console.error('❌ [ZEGO-INTEGRATED] Failed to fetch digital humans:', e);
+      return [];
+    }
   }
 }
 

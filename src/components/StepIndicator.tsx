@@ -12,7 +12,7 @@ interface StepIndicatorProps {
   currentStep: number;
 }
 
-export const StepIndicator = ({ steps, currentStep }: StepIndicatorProps) => {
+export const StepIndicator = ({ steps }: StepIndicatorProps) => {
   return (
   <div className="w-full bg-gradient-to-r from-yellow-200 via-yellow-300 to-orange-200 backdrop-blur-sm shadow-lg border-b border-yellow-300/50 top-0 z-50">
   <div className="w-full max-w-5xl mx-auto px-6 py-6">

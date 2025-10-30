@@ -762,7 +762,7 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
                 <CardContent>
                   <div className="space-y-4">
                     <p className="text-sm text-gray-600">
-                      First, let's connect to ZegoCloud and start your video stream. The digital human will join the same room later.
+                      First, let&apos;s connect to ZegoCloud and start your video stream. The digital human will join the same room later.
                     </p>
                     
                     <div className="flex items-center gap-4 mb-4">
@@ -840,7 +840,7 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
               <CardContent>
                 <div className="space-y-4">
                   <p className="text-sm text-gray-600">
-                    First, let's test the ZegoCloud signature generation to ensure the backend is properly configured.
+                    First, let&apos;s test the ZegoCloud signature generation to ensure the backend is properly configured.
                   </p>
                   
                   <Button 

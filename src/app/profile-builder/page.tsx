@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic'
 import ProfileBuilder from '@/components/ProfileBuilder'
 import React from 'react'
 

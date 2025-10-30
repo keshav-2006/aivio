@@ -222,7 +222,7 @@ const DomainInterviewSetup1 = () => {
               <div className="space-y-4">
                 <Label className="text-gray-800 font-semibold flex items-center gap-2 text-lg">
                   <Briefcase className="w-5 h-5 text-orange-600" />
-                  Domain You're Applying For
+                  Domain You&apos;re Applying For
                 </Label>
                 <Select value={role} onValueChange={setRole}>
                   <SelectTrigger className="h-12 text-base border-orange-200 focus:border-orange-400 focus:ring-orange-400">

@@ -1,9 +1,6 @@
 "use client";
-import Link from "next/link";
 import { useState, useEffect } from "react";
 import HeroSection from "./HeroSection";
-import HeroSection1 from "./HeroSection1";
-import HeroSection3 from "./HeroSection3";
 // import { AuroraHero } from "./HeroSection4";
 import { useRouter } from 'next/navigation';
 

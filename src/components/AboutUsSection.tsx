@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Users, Target, Award, Lightbulb, Rocket, Star, Heart } from 'lucide-react';
+import { Users, Target, Award, Lightbulb, Star, Heart } from 'lucide-react';
 
 const AboutUsSection = () => {
   const values = [
@@ -73,7 +73,7 @@ const AboutUsSection = () => {
             </span>
           </h2>
           <p className="text-lg text-orange-50 max-w-3xl mx-auto leading-relaxed">
-            We're on a mission to transform how organizations hire and how candidates prepare for interviews. 
+            We&apos;re on a mission to transform how organizations hire and how candidates prepare for interviews. 
             Our AI-powered platform bridges the gap between talent and opportunity, making the hiring process 
             more efficient, fair, and insightful for everyone involved.
           </p>

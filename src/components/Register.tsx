@@ -17,11 +17,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { Briefcase, Bell } from "lucide-react";
-import Image from "next/image";
+import { Briefcase } from "lucide-react";
 
 // Role Definitions
-const roles = ["Candidate"] as const;
+const roles = ["Candidate", "Student", "TPO", "Recruiter", "Admin"] as const;
 type Role = typeof roles[number];
 
 // Schemas
@@ -57,19 +56,28 @@ const roleSchemas = {
 export default function RegistrationPage() {
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<Role | "">("");
-  const form = useForm({
+  type FormValues = z.infer<typeof commonSchema> & {
+    collegeName?: string;
+    instituteCode?: string;
+    collegeYearStart?: string;
+    collegeYearEnd?: string;
+    companyName?: string;
+    secretCode?: string;
+  };
+
+  const form = useForm<FormValues>({
     resolver: selectedRole ? zodResolver(roleSchemas[selectedRole]) : undefined,
     defaultValues: {
       name: "",
       username: "",
       identifier: "",
       password: "",
-      collegeName: "",
-      instituteCode: "",
-      collegeYearStart: "",
-      collegeYearEnd: "",
-      companyName: "",
-      secretCode: "",
+      // collegeName: "",
+      // instituteCode: "",
+      // collegeYearStart: "",
+      // collegeYearEnd: "",
+      // companyName: "",
+      // secretCode: "",
     },
 
   });
@@ -81,8 +89,10 @@ export default function RegistrationPage() {
     formState: { errors },
   } = form;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onSubmit = async (data: any) => {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const userPayload: any = {
         name: data.name,
         username: data.username,
@@ -132,6 +142,7 @@ export default function RegistrationPage() {
       // router.push(`/dashboard/${role.toLowerCase()}/${userId}`);
       router.push("/login");
       reset();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       toast.error(error.message);
     }

@@ -296,7 +296,7 @@ class ZegoSessionManager {
   /**
    * Create digital human stream task
    */
-  private async createDigitalHumanStreamTask(digitalHuman: DigitalHuman, roomId: string, streamId: string, timbre?: Timbre): Promise<StreamTask> {
+  private async createDigitalHumanStreamTask(digitalHuman: DigitalHuman, roomId: string, streamId: string, _timbre?: Timbre): Promise<StreamTask> {
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
     const response = await fetch(`${backendUrl}/api/zego/create-stream-task`, {
       method: 'POST',
@@ -331,6 +331,7 @@ class ZegoSessionManager {
     fetchMode?: 1 | 2 | 3;    // 1=Full, 2=Public only, 3=Private only
     offset?: number;          // Start record [0, 1000000]
     limit?: number;           // Records to fetch [1, 20]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }): Promise<{ digital_humans: DigitalHuman[], pagination: any }> {
     const params = new URLSearchParams();
     
@@ -368,6 +369,7 @@ class ZegoSessionManager {
     digitalHumanId?: string;  // Query private timbres for specific digital human
     offset?: number;          // Start record [0, 1000000]
     limit?: number;           // Records to fetch [1, 20]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }): Promise<{ timbres: Timbre[], pagination: any, query: any }> {
     const params = new URLSearchParams();
     

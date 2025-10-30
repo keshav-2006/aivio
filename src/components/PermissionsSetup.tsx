@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { StepIndicator } from "@/components/StepIndicator";
-import { Mic, Monitor, CheckCircle, XCircle, AlertTriangle, Volume2, MessageSquare, Video } from "lucide-react";
+import { Mic, Monitor, CheckCircle, XCircle, AlertTriangle, Volume2, Video } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
@@ -242,6 +242,7 @@ const PermissionsSetup = () => {
     console.log('❌ ZegoCloud setup cancelled');
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleModeSelection = async (mode: 'text' | 'voice') => {
     const interviewType = localStorage.getItem('interview_type') || 'domain';
     const type = localStorage.getItem('type') || interviewType;

@@ -41,7 +41,7 @@ export const testSingleAPI = async (apiName: string, url: string, options: Reque
       try {
         const jsonData = JSON.parse(data);
         console.log(`📋 ${apiName} Parsed JSON:`, jsonData);
-      } catch (e) {
+      } catch {
         console.log(`📄 ${apiName} Text Response:`, data);
       }
     } else {
@@ -137,6 +137,7 @@ export const checkVideoFile = async () => {
 
 // Add to window for easy debugging
 if (typeof window !== 'undefined') {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (window as any).debugAPIs = {
     debugSessionInfo,
     testSingleAPI,

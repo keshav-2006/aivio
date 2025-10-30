@@ -20,7 +20,7 @@ export async function GET(_: Request, { params }: { params: { jobId: string } })
     });
 
     // Extract and return just the user info
-    const applicants = applications.map((app) => app.user);
+    const applicants = applications.map((app:any) => app.user);
     return NextResponse.json(applicants);
   } catch (error) {
     console.error("[GET /api/candidates/:jobId] Error:", error);

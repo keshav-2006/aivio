@@ -20,6 +20,7 @@ interface AIAudioUploadResponse {
   };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 interface AudioCaptureOptions {
   sampleRate?: number;
   channels?: number;
@@ -46,6 +47,7 @@ export class AIAudioService {
       console.log('🎵 [AI-AUDIO] Initializing AI Audio Service...');
       
       // Create audio context for processing
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       
       if (this.audioContext.state === 'suspended') {
@@ -287,6 +289,7 @@ export class AIAudioService {
   /**
    * Process WebRTC audio response and upload to Cloudinary
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async processWebRTCAudio(audioData: any, responseId?: string): Promise<string | null> {
     try {
       const actualResponseId = responseId || `webrtc_${++this.responseCounter}_${Date.now()}`;

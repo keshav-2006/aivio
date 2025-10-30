@@ -108,7 +108,18 @@ const TextInterview = () => {
       console.error('Error initializing text interview:', error);
       toast.error('Failed to initialize interview data');
     }
-  }, [router]); // Start interview once data is loaded\n  useEffect(() => {\n    if (sessionId && currentQuestionText && !interviewStarted && !interviewEnded) {\n      console.log('Session data loaded, ready to start interview');\n      // Small delay to ensure camera is ready\n      setTimeout(() => {\n        startInterview();\n      }, 1000);\n    }\n  }, [sessionId, currentQuestionText, interviewStarted, interviewEnded, startInterview]);
+  }, [router]); 
+  
+  useEffect(() => {
+    if (sessionId && currentQuestionText && !interviewStarted && !interviewEnded) {
+      console.log('Session data loaded, ready to start interview');
+      // Small delay to ensure camera is ready
+      setTimeout(() => {
+        startInterview();
+      }, 1000);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, currentQuestionText, interviewStarted, interviewEnded]);
 
   // Start camera
   const startCamera = async () => {
@@ -146,6 +157,7 @@ const TextInterview = () => {
   };
 
   // Start interview
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const startInterview = useCallback(async () => {
     if (!currentQuestionText || !sessionId || !currentQuestionId) {
       console.error('Missing data for interview start:', {
@@ -196,6 +208,7 @@ const TextInterview = () => {
       playTTS(currentQuestionText, false);
       console.log('First question displayed, waiting for user input...');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, currentQuestionId, currentQuestionText, aiVolume]);
 
   // Add message to chat
@@ -342,6 +355,7 @@ const TextInterview = () => {
       const remaining = data.questions_remaining;
       const score = data.score;
       const technicalLevel = data.technical_level;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const receivedAnswer = data.received_answer;
 
       // Log evaluation results
@@ -430,12 +444,12 @@ const TextInterview = () => {
   }, [sessionId, router, interviewEnded]);
 
   // Handle time up
-  const handleTimeUp = () => {
+  const handleTimeUp = useCallback(() => {
     if (!interviewEnded) {
       toast.warning("Time limit reached! Interview ending...");
       handleEndInterview();
     }
-  };
+  }, [interviewEnded, handleEndInterview]);
 
   // Timer countdown
   useEffect(() => {

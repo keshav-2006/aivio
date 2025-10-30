@@ -58,10 +58,57 @@ const CVBoostr = () => {
     const [cvData, setCvData] = useState<CVData | null>(null);
     const [currentStep, setCurrentStep] = useState<string>("");
     const [showCVPreview, setShowCVPreview] = useState(false);
-    const [isPaid, setIsPaid] = useState(true); // Paid/Unpaid toggle state
+    const [isPaid, setIsPaid] = useState(false); // Paid/Unpaid toggle state
 
     const { toast } = useToast();
     const router = useRouter();
+
+    const handleUpgrade = async () => {
+        setIsPaid(true);
+        
+        if (!cvData) {
+            toast({
+                title: "Error",
+                description: "No CV data available to upgrade",
+                variant: "destructive"
+            });
+            return;
+        }
+
+        try {
+            // Re-fetch the CV data with payment enabled
+            const paymentFormData = new FormData();
+            paymentFormData.append("payment", "1");
+            
+            const response = await fetch(`https://resumeserver.skillara.asia/api/resume/${cvData.resume_id}`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${typeof window !== 'undefined' ? localStorage.getItem('token') : ''}`
+                },
+                body: paymentFormData
+            });
+
+            const updatedCvData = await response.json();
+
+            if (updatedCvData.success) {
+                setCvData(updatedCvData);
+                setShowResults(true);
+                toast({
+                    title: "Upgrade Successful!",
+                    description: "You now have access to all features",
+                });
+            } else {
+                throw new Error("Failed to upgrade");
+            }
+        } catch (error) {
+            console.error("Error upgrading:", error);
+            toast({
+                title: "Upgrade Failed",
+                description: "Please try again later",
+                variant: "destructive"
+            });
+        }
+    };
 
     const handleGoToDashboard = () => {
         // Get user role from localStorage
@@ -662,7 +709,10 @@ const CVBoostr = () => {
                                             <p className="text-orange-700 text-sm">You're viewing a preview with limited content. Upgrade to see the complete optimized resume.</p>
                                         </div>
                                     </div>
-                                    <Button className="bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white shadow-lg">
+                                    <Button 
+                                        onClick={handleUpgrade}
+                                        className="bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white shadow-lg"
+                                    >
                                         Upgrade Now
                                     </Button>
                                 </div>

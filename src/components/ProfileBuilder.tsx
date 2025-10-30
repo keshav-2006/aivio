@@ -170,7 +170,7 @@ const ProfileBuilder = () => {
 
     } catch (err) {
       console.error('❌ [FRONTEND] Profile building error:', err);
-      setError(`Failed to build profile: ${err.message}`);
+      setError(`Failed to build profile: ${err}`);
     } finally {
       setIsBuilding(false);
     }
@@ -180,7 +180,7 @@ const ProfileBuilder = () => {
     // Direct navigation to interview type page - no alerts
     try {
       router.push('/interview-type');
-    } catch (error) {
+    } catch {
       // Fallback navigation method
       router.push('/interview-type');
     }

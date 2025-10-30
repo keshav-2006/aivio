@@ -243,7 +243,7 @@ const InterviewAnalysis = () => {
                   <ul className="space-y-2 text-muted-foreground">
                     <li>• Practice behavioral questions with the STAR method</li>
                     <li>• Study system design fundamentals</li>
-                    <li>• Read "Clean Code" by Robert Martin for better code practices</li>
+                    <li>• Read &quot;Clean Code&quot; by Robert Martin for better code practices</li>
                     <li>• Join technical communities and practice mock interviews</li>
                   </ul>
                 </div>

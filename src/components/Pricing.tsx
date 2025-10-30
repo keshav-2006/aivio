@@ -134,7 +134,7 @@ const PricingPage: React.FC = () => {
 
         {/* Pricing Cards */}
         <div className="flex flex-col lg:flex-row gap-8 max-w-7xl mx-auto items-stretch">
-          {pricingTiers.map((tier, index) => (
+          {pricingTiers.map((tier) => (
             <div
               key={tier.name}
               className={`relative rounded-3xl p-8 transition-all duration-500 hover:scale-105 hover:shadow-2xl flex-1 ${

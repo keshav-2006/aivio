@@ -13,8 +13,7 @@ import {
   SelectContent,
   SelectValue,
 } from '@/components/ui/select'
-import { Briefcase, Bell } from 'lucide-react'
-import Image from 'next/image'
+import { Briefcase } from 'lucide-react'
 
 const roles = ['Candidate']
 

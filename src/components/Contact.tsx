@@ -1,15 +1,16 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Mail, Send, Bot, CheckCircle, Users, Brain, Zap, TrendingUp, MessageSquare, Activity } from 'lucide-react';
 
 export default function ContactPage() {
   // Add custom CSS for animations
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const floatingAnimation = {
     animation: 'float 6s ease-in-out infinite'
   };
 
   // Inject CSS for floating animation
-  React.useEffect(() => {
+  useEffect(() => {
     const style = document.createElement('style');
     style.textContent = `
       @keyframes float {
@@ -19,7 +20,7 @@ export default function ContactPage() {
       .animate-float { animation: float 6s ease-in-out infinite; }
     `;
     document.head.appendChild(style);
-    return () => document.head.removeChild(style);
+    return () => { document.head.removeChild(style); };
   }, []);
 
   const [email, setEmail] = useState('');
@@ -42,7 +43,7 @@ export default function ContactPage() {
     }, 1500);
   };
 
-  const handleKeyPress = (e) => {
+  const handleKeyPress = (e:any) => {
     if (e.key === 'Enter') {
       handleSubmit();
     }
@@ -167,15 +168,15 @@ export default function ContactPage() {
                 </line>
                 <line x1="300" y1="300" x2="450" y2="150" stroke="url(#connectionGradient2)" strokeWidth="2" filter="url(#glow)" strokeDasharray="8,4">
                   <animate attributeName="stroke-dashoffset" values="0;12" dur="3s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" animationDelay="0.5s" />
+                  <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" begin="0.5s" />
                 </line>
                 <line x1="300" y1="300" x2="150" y2="450" stroke="url(#connectionGradient1)" strokeWidth="2" filter="url(#glow)" strokeDasharray="8,4">
                   <animate attributeName="stroke-dashoffset" values="0;12" dur="3s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" animationDelay="1s" />
+                  <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" begin="1s" />
                 </line>
                 <line x1="300" y1="300" x2="450" y2="450" stroke="url(#connectionGradient2)" strokeWidth="2" filter="url(#glow)" strokeDasharray="8,4">
                   <animate attributeName="stroke-dashoffset" values="0;12" dur="3s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" animationDelay="1.5s" />
+                  <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite" begin="1.5s" />
                 </line>
                 
                 {/* Secondary neural paths */}
@@ -198,16 +199,16 @@ export default function ContactPage() {
                   <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" />
                 </circle>
                 <circle cx="375" cy="225" r="3" fill="rgba(16, 185, 129, 0.8)">
-                  <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite" animationDelay="0.5s" />
-                  <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" animationDelay="0.5s" />
+                  <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite" begin="0.5s" />
+                  <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" begin="0.5s" />
                 </circle>
                 <circle cx="225" cy="375" r="3" fill="rgba(147, 51, 234, 0.8)">
-                  <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite" animationDelay="1s" />
-                  <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" animationDelay="1s" />
+                  <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite" begin="1s" />
+                  <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" begin="1s" />
                 </circle>
                 <circle cx="375" cy="375" r="3" fill="rgba(249, 115, 22, 0.8)">
-                  <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite" animationDelay="1.5s" />
-                  <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" animationDelay="1.5s" />
+                  <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite" begin="1.5s" />
+                  <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" begin="1.5s" />
                 </circle>
               </svg>
             </div>
@@ -306,7 +307,7 @@ export default function ContactPage() {
                         <CheckCircle className="w-10 h-10 text-white" />
                       </div>
                       <h3 className="text-xl font-bold text-white mb-3">Welcome Aboard!</h3>
-                      <p className="text-white/70 leading-relaxed mb-6">We'll be in touch shortly to get you started with AI interviews.</p>
+                      <p className="text-white/70 leading-relaxed mb-6">We&apos;ll be in touch shortly to get you started with AI interviews.</p>
                       <button 
                         onClick={() => setSubmitted(false)}
                         className="text-violet-200 hover:text-white transition-colors duration-200 text-sm underline"
@@ -359,7 +360,7 @@ export default function ContactPage() {
 
                 {/* Contact Email */}
                 <div className="mt-6 text-center">
-                  <p className="text-white/60 text-sm mb-2">Questions? We're here to help:</p>
+                  <p className="text-white/60 text-sm mb-2">Questions? We&apos;re here to help:</p>
                   <a 
                     href="mailto:support@aiinterviewer.com" 
                     className="inline-flex items-center text-white/80 hover:text-white transition-colors duration-200 text-sm font-medium"

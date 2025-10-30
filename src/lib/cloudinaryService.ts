@@ -4,6 +4,7 @@ export interface CloudinaryUploadOptions {
   resource_type?: 'video' | 'image' | 'raw' | 'auto';
   quality?: string | number;
   format?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   transformation?: any[];
 }
 
@@ -186,6 +187,7 @@ export class CloudinaryService {
   }
 
   // Get video URL with transformations
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getVideoUrl(publicId: string, transformations: any[] = []): string {
     const baseUrl = `https://res.cloudinary.com/${this.cloudName}/video/upload`;
     

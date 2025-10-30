@@ -5,6 +5,7 @@ import { welcomeMessagePrompt, concludingMessagePrompt, webrtcAnalysisPrompt } f
 
 export interface WebRTCMessage {
   type: 'audio' | 'text' | 'system' | 'error' | 'conversation_item' | 'response_audio' | 'response_text' | 'realtime_audio' | 'analysis_response_done' | 'analysis_text_delta' | 'conversation_item_input_audio_transcription_completed' | 'response_output_audio_transcript_done' | 'welcome_response_done' | 'concluding_response_done' | 'output_audio_buffer_started' | 'response_content_part_added';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: any;
   timestamp: string;
 }
@@ -120,7 +121,8 @@ export class WebRTCService {
       // }
 
       // Handle remote audio track - DISABLED for silent mode (Cloudinary + Drive by Audio)
-      this.pc.ontrack = (event) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      this.pc.ontrack = (_event) => {
         console.log('📢 [WEBRTC] Received remote audio track (NOT PLAYING - silent mode enabled)');
         // Don't play the audio - let Cloudinary + Drive by Audio handle it
         // if (this.remoteAudioElement) {
@@ -318,6 +320,7 @@ export class WebRTCService {
     };
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private handleRealtimeMessage(message: any): void {
     console.log('📨 [BROWSER & TERMINAL] WebRTC message received:', {
       type: message.type,
@@ -353,6 +356,7 @@ export class WebRTCService {
             const content = message.item.content;
             
             if (content && Array.isArray(content) && content.length > 0) {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const textContent = content.find((c: any) => c.type === 'text');
               if (textContent && textContent.text) {
                 this.emit('conversation_item', {
@@ -405,6 +409,7 @@ export class WebRTCService {
             if (message.response.output && message.response.output.length > 0) {
               const outputItem = message.response.output[0];
               if (outputItem.content && outputItem.content.length > 0) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const textContent = outputItem.content.find((c: any) => c.type === 'output_text');
                 if (textContent && textContent.text) {
                   analysisText = textContent.text;
@@ -1031,6 +1036,14 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
         transcriptLength: transcript.length
       });
 
+      // Emit TTS progress start (10% - TTS API request starting)
+      this.emit('tts_progress', {
+        response_id: responseId,
+        progress: 10,
+        stage: 'tts',
+        message: 'Starting TTS conversion...'
+      });
+
       // Call OpenAI TTS API
       const response = await fetch('http://localhost:3001/api/tts', {
         method: 'POST',
@@ -1050,6 +1063,14 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
         contentType: response.headers.get('content-type')
       });
 
+      // Emit TTS progress (33% - TTS generation complete)
+      this.emit('tts_progress', {
+        response_id: responseId,
+        progress: 33,
+        stage: 'tts',
+        message: 'TTS generation complete'
+      });
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error('❌ [WEBRTC] OpenAI TTS API error:', {
@@ -1065,6 +1086,14 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
       console.log('🔊 [WEBRTC] TTS audio blob received:', {
         size: audioBlob.size,
         type: audioBlob.type
+      });
+
+      // Emit upload progress start (45% - Starting Cloudinary upload)
+      this.emit('upload_progress', {
+        response_id: responseId,
+        progress: 45,
+        stage: 'upload',
+        message: 'Uploading to Cloudinary...'
       });
 
       // Upload to Cloudinary via backend
@@ -1085,6 +1114,14 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
         status: uploadResponse.status,
         statusText: uploadResponse.statusText,
         ok: uploadResponse.ok
+      });
+
+      // Emit upload progress complete (66% - Upload complete)
+      this.emit('upload_progress', {
+        response_id: responseId,
+        progress: 66,
+        stage: 'upload',
+        message: 'Upload to Cloudinary complete'
       });
 
       if (!uploadResponse.ok) {
@@ -1115,6 +1152,22 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
         // Add URL to array and localStorage
         this.addCloudinaryUrl(cloudinaryUrl, responseId);
         
+        // Emit TTS completion with Cloudinary URL
+        this.emit('tts_complete', {
+          response_id: responseId,
+          cloudinary_url: cloudinaryUrl,
+          timestamp: new Date().toISOString()
+        });
+        
+        // Emit upload complete with URL (ready for drive by audio)
+        this.emit('upload_progress', {
+          response_id: responseId,
+          progress: 66,
+          stage: 'upload',
+          message: 'Ready for drive by audio',
+          cloudinary_url: cloudinaryUrl
+        });
+        
         return cloudinaryUrl;
       } else {
         console.error('❌ [WEBRTC] Cloudinary upload returned failure:', result.message);
@@ -1144,8 +1197,10 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
     this.messageHandlers.delete(type);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private emit(type: string, data: any): void {
     const message: WebRTCMessage = {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type: type as any,
       data,
       timestamp: new Date().toISOString()
@@ -1211,6 +1266,7 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
 }
 
 // Utility function to get analysis results from localStorage
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function getAnalysisResults(interviewId: string): any | null {
   try {
     const analysisKey = `interview_analysis_${interviewId}`;
@@ -1223,6 +1279,7 @@ export function getAnalysisResults(interviewId: string): any | null {
 }
 
 // Utility function to save analysis results to localStorage
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function saveAnalysisResults(interviewId: string, analysisData: any): void {
   try {
     const analysisKey = `interview_analysis_${interviewId}`;

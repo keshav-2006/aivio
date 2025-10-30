@@ -4,8 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Clock, PhoneOff, Volume2, VolumeX, Send, MessageSquare, MicIcon, ArrowLeft, Bot, Users, Waves, AlertTriangle, Video } from "lucide-react";
+import { Clock, PhoneOff, Volume2, VolumeX, MessageSquare, MicIcon, Bot, Users, Waves, AlertTriangle, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
 import { AudioRecorder, AudioPlayer, checkAudioSupport } from "@/lib/audioUtils";
@@ -15,6 +14,7 @@ import { OpenAITTSService, createOpenAITTSService, isOpenAITTSSupported } from "
 import { AIAudioService, createAIAudioService, isAIAudioServiceSupported } from "@/lib/aiAudioService";
 import ZegoDigitalHuman from "@/components/ZegoDigitalHuman";
 import ZegoCloudService from "@/lib/zegoService";
+import ThreeAudioVisualizer from "@/components/ThreeAudioVisualizer";
 // Video recording service import removed as per user request
 
 interface StreamingInterviewProps {
@@ -40,7 +40,7 @@ interface SystemRequirements {
     VP9: boolean;
   };
   screenSharing: boolean;
-  errInfo: Record<string, any>;
+  errInfo: Record<string, unknown>;
 }
 
 // Function to repair truncated JSON responses
@@ -164,13 +164,18 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   };
 
   const [isRecording, setIsRecording] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isPlaying, setIsPlaying] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([]);
   const [aiTranscripts, setAiTranscripts] = useState<TranscriptEntry[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [currentQuestion, setCurrentQuestion] = useState<string>("");
   const [isMuted, setIsMuted] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState<string | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [audioSupport, setAudioSupport] = useState<ReturnType<typeof checkAudioSupport> | null>(null);
   const [audioLevel, setAudioLevel] = useState<number>(0);
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
@@ -181,36 +186,41 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   const [timeLeft, setTimeLeft] = useState(5 * 60); // 5 minutes
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [interviewDomain, setInterviewDomain] = useState<string>("");
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [welcomeMessage, setWelcomeMessage] = useState<string>("");
-  const [isInitialized, setIsInitialized] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [interviewType, setInterviewType] = useState<string>("");
-  const [welcomeTTSPlayed, setWelcomeTTSPlayed] = useState(false);
   const [mediaState, setMediaState] = useState({
     camera: true,
     microphone: true,
     aiVolume: true
   });
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [interviewStarted, setInterviewStarted] = useState(false);
   const [interviewCompleted, setInterviewCompleted] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isTTSPlaying, setIsTTSPlaying] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [submittedTextResponses, setSubmittedTextResponses] = useState<string[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [textInactivityWarning, setTextInactivityWarning] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [lastKeyActivity, setLastKeyActivity] = useState(Date.now());
-  const [isSwitchingMode, setIsSwitchingMode] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isListening, setIsListening] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false);
   const [interviewRole, setInterviewRole] = useState<string>("");
   const [interviewDuration, setInterviewDuration] = useState<string>("");
   const [currentInterviewId, setCurrentInterviewId] = useState<string>("");
-  const [contextUpdateTimer, setContextUpdateTimer] = useState<NodeJS.Timeout | null>(null);
   
   // Analysis state
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
-  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [analysisResult, setAnalysisResult] = useState<unknown>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [isFallbackRunning, setIsFallbackRunning] = useState(false);
+  const [isFallbackRunning] = useState(false);
   
   // Track user responses for analysis validation
   const [userResponseCount, setUserResponseCount] = useState(0);
@@ -220,46 +230,64 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   // Video recording functionality removed as per user request
 
   // Photo capture state for attire analysis
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [startPhotoTaken, setStartPhotoTaken] = useState(false);
   const [endPhotoTaken, setEndPhotoTaken] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [startPhotoUrl, setStartPhotoUrl] = useState<string | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [endPhotoUrl, setEndPhotoUrl] = useState<string | null>(null);
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [photoUploadProgress, setPhotoUploadProgress] = useState(0);
   const [isAnalyzingAttire, setIsAnalyzingAttire] = useState(false);
   const [attireAnalysisProgress, setAttireAnalysisProgress] = useState(0);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isDisconnectingInterview, setIsDisconnectingInterview] = useState(false);
   const [isWelcomePlaying, setIsWelcomePlaying] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isConcludingPlaying, setIsConcludingPlaying] = useState(false);
   const [showDigitalHuman, setShowDigitalHuman] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [digitalHumanError, setDigitalHumanError] = useState<string | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [digitalHumanStatus, setDigitalHumanStatus] = useState<string>('idle');
   const [showWaveVisualization, setShowWaveVisualization] = useState(false);
+  const [showVisualEffect, setShowVisualEffect] = useState(false); // Toggle between Digital Human and Visual Effect
   const [audioData, setAudioData] = useState<number[]>([]);
   const [isAnalyzingAudio, setIsAnalyzingAudio] = useState(false);
   const [rippleEffects, setRippleEffects] = useState<Array<{id: string, intensity: number, timestamp: number}>>([]);
-  const [isNewAudioStream, setIsNewAudioStream] = useState(false);
   const [lastAudioActivity, setLastAudioActivity] = useState<number>(0);
   // ZegoCloud state
   const [zegoInitialized, setZegoInitialized] = useState(false);
   const [zegoConnected, setZegoConnected] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [zegoPublishing, setZegoPublishing] = useState(false);
   const [zegoVideoDisplaying, setZegoVideoDisplaying] = useState(false); // Track if ZegoCloud video is actually showing
-  const [connectedUsers, setConnectedUsers] = useState<any[]>([]);
-  const [activeStreams, setActiveStreams] = useState<any[]>([]);
+  const [connectedUsers, setConnectedUsers] = useState<unknown[]>([]);
+  const [activeStreams, setActiveStreams] = useState<unknown[]>([]);
   const [systemRequirements, setSystemRequirements] = useState<SystemRequirements | null>(null);
   
   // Task Management states
   const [selectedTaskId, setSelectedTaskId] = useState<string>('');
-  const [streamTaskStatus, setStreamTaskStatus] = useState<any>(null);
-  const [stopTaskResult, setStopTaskResult] = useState<any>(null);
+  const [streamTaskStatus, setStreamTaskStatus] = useState<unknown>(null);
+  const [stopTaskResult, setStopTaskResult] = useState<unknown>(null);
   
   // Drive by Audio states
   const [cloudinaryUrls, setCloudinaryUrls] = useState<string[]>([]);
   const [selectedAudioUrl, setSelectedAudioUrl] = useState<string>('');
-  const [driveByAudioResult, setDriveByAudioResult] = useState<any>(null);
+  const [driveByAudioResult, setDriveByAudioResult] = useState<unknown>(null);
   const [isDrivingAudio, setIsDrivingAudio] = useState(false);
-
+  
+  // Progress tracking - only track current/latest response
+  const [currentResponseProgress, setCurrentResponseProgress] = useState<{
+    responseId: string;
+    progress: number; // 0-100
+    stage: 'tts' | 'upload' | 'drive' | 'complete';
+    cloudinaryUrl?: string;
+  } | null>(null);
+  const [showCompletionNote, setShowCompletionNote] = useState(false);
+  const [lastNotedResponseId, setLastNotedResponseId] = useState<string | null>(null);
+ 
   const audioRecorderRef = useRef<AudioRecorder | null>(null);
   const audioPlayerRef = useRef<AudioPlayer | null>(null);
   const webrtcServiceRef = useRef<WebRTCService | null>(null);
@@ -300,6 +328,21 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     }
   }, []);
 
+  // Show a one-time note when a response reaches 100% and hide for the next response until it also reaches 100%
+  useEffect(() => {
+    if (!currentResponseProgress) return;
+    const { responseId, progress } = currentResponseProgress;
+    if (progress === 100 && responseId !== lastNotedResponseId) {
+      setShowCompletionNote(true);
+      setLastNotedResponseId(responseId);
+      const timer = setTimeout(() => setShowCompletionNote(false), 5000);
+      return () => clearTimeout(timer);
+    }
+    if (responseId !== lastNotedResponseId && progress < 100) {
+      setShowCompletionNote(false);
+    }
+  }, [currentResponseProgress, lastNotedResponseId]);
+
   // Initialize audio components
   const initializeAudio = useCallback(async () => {
     try {
@@ -312,7 +355,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
 
       // Initialize audio recorder with level monitoring
       audioRecorderRef.current = new AudioRecorder(
-        async (audioBlob) => {
+        async () => {
           // Add user speech to transcript (simulated for now)
           addTranscript('user', "User speech recorded...");
           // Note: With WebRTC, audio is handled automatically by the peer connection
@@ -432,12 +475,14 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         const photoUrl = URL.createObjectURL(photoBlob);
         setStartPhotoUrl(photoUrl);
         // Also store the blob for later upload
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).startPhotoBlob = photoBlob;
         console.log(`📱 Start photo stored with URL: ${photoUrl}`);
       } else {
         setEndPhotoTaken(true);
         const photoUrl = URL.createObjectURL(photoBlob);
         setEndPhotoUrl(photoUrl);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).endPhotoBlob = photoBlob;
         console.log(`📱 End photo stored with URL: ${photoUrl}`);
       }
@@ -459,7 +504,9 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     setPhotoUploadProgress(0);
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const startPhotoBlob = (window as any).startPhotoBlob;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const endPhotoBlob = (window as any).endPhotoBlob;
 
       if (!startPhotoBlob || !endPhotoBlob) {
@@ -618,6 +665,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   }, [currentInterviewId]);
 
   // Utility function to get comprehensive professional analysis from localStorage
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const getProfessionalAnalysis = useCallback(() => {
     try {
       // First try the new comprehensive analysis key
@@ -641,7 +689,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
 
   // Initialize audio analysis (simplified and more reliable)
   const initializeAudioAnalysis = useCallback(async () => {
-    if (!showWaveVisualization) return;
+    if (!showWaveVisualization && !showVisualEffect) return;
 
     try {
       console.log('🔊 Initializing smart audio analysis (isSpeaking + optional audio data)...');
@@ -652,6 +700,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       }
 
       // Create audio context
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       
       // Resume audio context if it's suspended
@@ -724,9 +773,10 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       // Clear the analyser ref so we know to use isSpeaking only
       analyserRef.current = null;
     }
-  }, [showWaveVisualization]);
+  }, [showWaveVisualization, showVisualEffect]);
 
   // Fallback: Initialize microphone analysis to capture system audio
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const initializeMicrophoneAnalysis = useCallback(async (audioContext: AudioContext, analyser: AnalyserNode) => {
     try {
       console.log('🎤 Attempting to capture microphone for audio analysis...');
@@ -892,6 +942,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   }, []);
 
   // Create new ripple effect
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const createNewRippleEffect = useCallback(() => {
     if (!showWaveVisualization) return;
     
@@ -977,7 +1028,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       toast.success("Connected to ZegoCloud room!");
     });
 
-    service.on('roomError', (error: any) => {
+    service.on('roomError', (error: unknown) => {
       console.error('❌ [ZEGO-UI] Room error:', error);
       setZegoConnected(false);
       toast.error("Failed to connect to ZegoCloud room");
@@ -991,38 +1042,45 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     });
 
     // User events - Only other users (not yourself), like in ZegoModal
-    service.on('userJoined', (data: any) => {
+    service.on('userJoined', (data: unknown) => {
       console.log('👥 [ZEGO-UI] User joined (other user):', data);
-      // data.userList contains the users who joined
-      if (data.userList && Array.isArray(data.userList)) {
-        setConnectedUsers(prev => [...prev, ...data.userList]);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const userData = data as any;
+      // userData.userList contains the users who joined
+      if (userData.userList && Array.isArray(userData.userList)) {
+        setConnectedUsers(prev => [...prev, ...userData.userList]);
       }
     });
 
-    service.on('userLeft', (data: any) => {
+    service.on('userLeft', (data: unknown) => {
       console.log('👋 [ZEGO-UI] User left:', data);
-      // data.userList contains the users who left
-      if (data.userList && Array.isArray(data.userList)) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const userData = data as any;
+      // userData.userList contains the users who left
+      if (userData.userList && Array.isArray(userData.userList)) {
         setConnectedUsers(prev => 
-          prev.filter(u => !data.userList.some((leftUser: any) => leftUser.userID === u.userID))
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          prev.filter(u => !userData.userList.some((leftUser: any) => leftUser.userID === (u as any).userID))
         );
       }
     });
 
     // Stream events - Only remote streams (not your own), like in ZegoModal
-    service.on('streamAdded', async (data: any) => {
+    service.on('streamAdded', async (data: unknown) => {
       console.log('🎬 [ZEGO-UI] Stream added (remote stream):', data);
-      // data.streamInfo contains the stream information
-      if (data.streamInfo) {
-        setActiveStreams(prev => [...prev, data.streamInfo]);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const streamData = data as any;
+      // streamData.streamInfo contains the stream information
+      if (streamData.streamInfo) {
+        setActiveStreams(prev => [...prev, streamData.streamInfo]);
         
         // Auto-play remote streams (Digital Human streams) in remote video container
         try {
-          console.log('🎭 [ZEGO-UI] Starting to play remote stream (Digital Human):', data.streamID);
+          console.log('🎭 [ZEGO-UI] Starting to play remote stream (Digital Human):', streamData.streamID);
           
           // Use the remote stream from the event data
-          if (data.remoteStream && zegoRemoteVideoRef.current) {
-            data.remoteView.play('remote-video');
+          if (streamData.remoteStream && zegoRemoteVideoRef.current) {
+            streamData.remoteView.play('remote-video');
             console.log('✅ [ZEGO-UI] Digital Human playing in remote video');
             toast.success("Digital Human joined the interview!");
           }
@@ -1032,12 +1090,15 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       }
     });
 
-    service.on('streamRemoved', (data: any) => {
+    service.on('streamRemoved', (data: unknown) => {
       console.log('📤 [ZEGO-UI] Stream removed:', data);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const streamData = data as any;
       // Remove the stream from active streams
-      if (data.streamInfo) {
+      if (streamData.streamInfo) {
         setActiveStreams(prev => 
-          prev.filter(s => s.streamID !== data.streamInfo.streamID)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          prev.filter(s => (s as any).streamID !== streamData.streamInfo.streamID)
         );
       }
       
@@ -1049,11 +1110,13 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     });
 
     // Publishing events - FROM DOCUMENTATION
-    service.on('publisherStateUpdate', (result: any) => {
+    service.on('publisherStateUpdate', (result: unknown) => {
       console.log('📤 [ZEGO-UI] Publisher state update:', result);
-      if (result.state === 'PUBLISHING') {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const publisherResult = result as any;
+      if (publisherResult.state === 'PUBLISHING') {
         setZegoPublishing(true);
-      } else if (result.state === 'NO_PUBLISH') {
+      } else if (publisherResult.state === 'NO_PUBLISH') {
         setZegoPublishing(false);
       }
     });
@@ -1064,7 +1127,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       setZegoPublishing(true);
     });
 
-    service.on('publishError', (error: any) => {
+    service.on('publishError', (error: unknown) => {
       console.error('❌ [ZEGO-UI] Publishing error:', error);
       setZegoPublishing(false);
     });
@@ -1093,6 +1156,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       // Preview local stream - FROM DOCUMENTATION (display in candidate camera)
       if (zegoLocalVideoRef.current && localStream) {
         // Use ZegoCloud's playVideo method like in zego-test
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (localStream as any).playVideo(zegoLocalVideoRef.current, { enableAutoplayDialog: false });
         
         // Apply mirror effect to the container
@@ -1170,6 +1234,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
           // Display local video in candidate camera
           if (zegoLocalVideoRef.current && localStream) {
             console.log('🎥 [ZEGO-UI] Displaying recreated local video in candidate camera');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (localStream as any).playVideo(zegoLocalVideoRef.current, { enableAutoplayDialog: false });
             
             // Apply mirror effect
@@ -1377,14 +1442,13 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       });
 
       webrtcServiceRef.current.onMessage('response_text', (message) => {
-        const { text, speaker } = message.data;
+        const { text } = message.data;
         addTranscript('ai', text);
         setCurrentQuestion(text);
       });
 
       // Handle real-time audio responses
-      webrtcServiceRef.current.onMessage('response_audio', (message) => {
-        const { audio, speaker } = message.data;
+      webrtcServiceRef.current.onMessage('response_audio', () => {
         console.log('🎵 [WEBRTC-AUDIO] Received real-time audio response');
         
         // Audio is automatically played through the WebRTC connection
@@ -1412,6 +1476,8 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
           };
           setAiTranscripts(prev => [...prev, aiEntry]);
           addTranscript('ai', transcript);
+          
+          // Note: Progress tracking will start when TTS API is called (tts_progress event)
         } else {
           console.log('⚠️ [BROWSER & TERMINAL] AI transcription event received but no transcript text:', message);
         }
@@ -1432,8 +1498,88 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         }, 2000); // 2 second delay to ensure audio is fully played
       });
 
+      // Handle TTS progress updates - Track from TTS API request
+      webrtcServiceRef.current.onMessage('tts_progress', (message) => {
+        const { response_id, progress, stage, message: progressMessage } = message.data;
+        console.log('📊 [PROGRESS] TTS progress:', { response_id, progress, stage, progressMessage });
+        
+        setCurrentResponseProgress(prev => {
+          // If this is a new response (no current progress or different response_id), start tracking
+          if (!prev || prev.responseId !== response_id) {
+            console.log('📊 [PROGRESS] Starting progress tracking for new response:', response_id);
+            return {
+              responseId: response_id,
+              progress,
+              stage: stage || 'tts'
+            };
+          }
+          // Update existing progress
+          return {
+            ...prev,
+            progress,
+            stage: stage || 'tts'
+          };
+        });
+      });
+
+      // Handle TTS completion - update progress
+      webrtcServiceRef.current.onMessage('tts_complete', (message) => {
+        const { response_id, cloudinary_url, timestamp } = message.data;
+        console.log('✅ [PROGRESS] TTS completed, updating progress:', {
+          response_id,
+          cloudinary_url: cloudinary_url?.substring(0, 50) + '...',
+          timestamp
+        });
+        
+        // Update progress to upload stage (TTS complete = 66%)
+        setCurrentResponseProgress(prev => {
+          if (prev && prev.responseId === response_id) {
+            return {
+              ...prev,
+              progress: 66,
+              stage: 'upload',
+              cloudinaryUrl: cloudinary_url
+            };
+          }
+          // If no current progress, initialize it (shouldn't happen but safety check)
+          return prev || {
+            responseId: response_id,
+            progress: 66,
+            stage: 'upload',
+            cloudinaryUrl: cloudinary_url
+          };
+        });
+      });
+
+      // Handle upload progress updates
+      webrtcServiceRef.current.onMessage('upload_progress', (message) => {
+        const { response_id, progress, stage, message: progressMessage, cloudinary_url } = message.data;
+        console.log('📊 [PROGRESS] Upload progress:', { response_id, progress, stage, progressMessage });
+        
+        setCurrentResponseProgress(prev => {
+          // Update if this is the current response
+          if (prev && prev.responseId === response_id) {
+            return {
+              ...prev,
+              progress,
+              stage: stage || 'upload',
+              cloudinaryUrl: cloudinary_url || prev.cloudinaryUrl
+            };
+          }
+          // If no current progress or different response, update/initialize
+          return {
+            responseId: response_id,
+            progress,
+            stage: stage || 'upload',
+            cloudinaryUrl: cloudinary_url || prev?.cloudinaryUrl
+          };
+        });
+      });
+
+      // Handle drive progress updates (tracked directly in driveByAudio function)
+
       webrtcServiceRef.current.onMessage('system', (message) => {
-        const { status, message: statusMessage } = message.data;
+        const { status } = message.data;
         if (status === 'connected') {
           setIsConnected(true);
           setConnectionStatus('connected');
@@ -1702,6 +1848,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
           
           // Validate that we have meaningful data (not all zeros/nulls)
           const hasValidScores = analysisData.audio_analysis && 
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             Object.values(analysisData.audio_analysis).some((score: any) => score && score > 0);
           
           if (!hasValidScores) {
@@ -2259,7 +2406,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   };
 
   // Drive by Audio - Automatic with latest Cloudinary URL with retry logic
-  const driveByAudio = async (audioUrl: string, retryCount: number = 0, maxRetries: number = 2) => {
+  const driveByAudio = async (audioUrl: string, retryCount: number = 0, maxRetries: number = 2, responseId?: string) => {
     if (!selectedTaskId) {
       console.log('⚠️ [DRIVE-AUDIO] No task ID available yet');
       return;
@@ -2271,13 +2418,25 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     }
 
     setIsDrivingAudio(true);
+    
+    // If responseId provided, track progress (start of drive by audio)
+    if (responseId) {
+      setCurrentResponseProgress(prev => {
+        if (prev && prev.responseId === responseId) {
+          return { ...prev, progress: 75, stage: 'drive' };
+        }
+        return prev;
+      });
+    }
+    
     try {
       console.log('🎵 [DRIVE-AUDIO] Automatically driving Digital Human by Audio...', {
         taskId: selectedTaskId,
         audioUrl: audioUrl,
         interruptMode: 1, // Interrupt mode (1) - stops current audio to play new one
         attempt: retryCount + 1,
-        maxRetries: maxRetries
+        maxRetries: maxRetries,
+        responseId
       });
       
       const response = await fetch('http://localhost:3001/api/zego/drive-by-audio', {
@@ -2301,6 +2460,16 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       
       setDriveByAudioResult(data);
       
+      // Update success progress (100% - Drive by Audio successful with 200 status)
+      if (responseId) {
+        setCurrentResponseProgress(prev => {
+          if (prev && prev.responseId === responseId) {
+            return { ...prev, progress: 100, stage: 'complete' };
+          }
+          return prev;
+        });
+      }
+      
       if (retryCount === 0) {
         toast.success("Digital Human is speaking!");
       } else {
@@ -2315,6 +2484,20 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         const nextRetryCount = retryCount + 1;
         console.log(`🔄 [DRIVE-AUDIO] Retrying... (${nextRetryCount}/${maxRetries})`);
         
+        // Update retry progress
+        if (responseId) {
+          setCurrentResponseProgress(prev => {
+            if (prev && prev.responseId === responseId) {
+              return { 
+                ...prev, 
+                progress: 66 + (nextRetryCount * 5), // Increment on retry
+                stage: 'drive' 
+              };
+            }
+            return prev;
+          });
+        }
+        
         toast.warning(`Drive by Audio failed, retrying (${nextRetryCount}/${maxRetries})...`, {
           duration: 2000
         });
@@ -2323,10 +2506,25 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         await new Promise(resolve => setTimeout(resolve, 1000));
         
         // Retry the request
-        return driveByAudio(audioUrl, nextRetryCount, maxRetries);
+        return driveByAudio(audioUrl, nextRetryCount, maxRetries, responseId);
       } else {
         // All retries exhausted
         console.error('❌ [DRIVE-AUDIO] All retries exhausted. Failed to drive Digital Human after', maxRetries + 1, 'attempts');
+        
+        // Update failure progress
+        if (responseId) {
+          setCurrentResponseProgress(prev => {
+            if (prev && prev.responseId === responseId) {
+              return { 
+                ...prev, 
+                progress: 90, // Almost complete but failed
+                stage: 'drive' 
+              };
+            }
+            return prev;
+          });
+        }
+        
         toast.error("Failed to drive Digital Human after multiple attempts: " + (error instanceof Error ? error.message : 'Unknown error'));
       }
     } finally {
@@ -2344,16 +2542,24 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       if (selectedAudioUrl !== latestUrl) {
         setSelectedAudioUrl(latestUrl);
         
+        // Find the response ID from current progress tracking
+        const responseId = currentResponseProgress?.cloudinaryUrl === latestUrl 
+          ? currentResponseProgress.responseId 
+          : undefined;
+        
         // Small delay to ensure state is updated
         setTimeout(() => {
-          // Auto-trigger Drive by Audio
+          // Auto-trigger Drive by Audio with response ID for progress tracking
           console.log(`🎵 [DRIVE-AUDIO] Auto-triggering with latest URL (#${cloudinaryUrls.length}):`, latestUrl);
-          driveByAudio(latestUrl);
+          driveByAudio(latestUrl, 0, 2, responseId);
         }, 100);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cloudinaryUrls, selectedTaskId]); // Trigger when new URLs are added or task ID changes
+  }, [cloudinaryUrls, selectedTaskId, currentResponseProgress]); // Trigger when new URLs are added or task ID changes
+
+  // Visual Effect no longer needs audio URLs - it's a simple speaking indicator
+  // Removed audio URL dependency useEffect
 
   // Initialize videos when component mounts
   useEffect(() => {
@@ -2401,6 +2607,19 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     }
   }, [showWaveVisualization]);
 
+  // Initialize audio analysis when 3D Effect is enabled
+  useEffect(() => {
+    if (showVisualEffect) {
+      // Initialize audio analysis for 3D Effect visualizer
+      console.log('🎵 3D Effect activated - initializing audio analysis...');
+      initializeAudioAnalysis().then(() => {
+        console.log('✅ Audio analysis initialized for 3D Effect visualizer');
+      }).catch((error) => {
+        console.warn('⚠️ Audio analysis initialization failed for 3D Effect:', error);
+      });
+    }
+  }, [showVisualEffect, initializeAudioAnalysis]);
+
   // Start recording (WebRTC handles audio automatically)
   const startRecording = useCallback(async () => {
     if (!webrtcServiceRef.current || !webrtcServiceRef.current.isConnected()) {
@@ -2439,6 +2658,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   }, [userSpeakingStartTime, userSpeakingTime]);
 
   // Handle recording toggle
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleRecordingToggle = useCallback(() => {
     if (isRecording) {
       stopRecording();
@@ -2448,6 +2668,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   }, [isRecording, startRecording, stopRecording]);
 
   // Handle text response submission
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleTextSubmit = useCallback(async () => {
     if (!textResponse.trim()) {
       toast.error("Please enter a response");
@@ -2459,7 +2680,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     }
     
     const response = textResponse.trim();
-    setSubmittedTextResponses(prev => [...prev, response]);
+    setSubmittedTextResponses((prev: string[]) => [...prev, response]);
     setTextResponse("");
     setTextInactivityWarning(false);
 
@@ -2473,6 +2694,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
   }, [textResponse, isEnding, interviewCompleted, sendTextToAI, addTranscript]);
 
   // Toggle between text and voice mode
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const toggleTextMode = useCallback(() => {
     if (textOnly) return;
     if (isEnding) {
@@ -2695,7 +2917,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         // They should still be active and will handle 'analysis_text_delta' and 'analysis_response_done' events
         
         // Wait for analysis to complete (with reasonable timeout for GPT-4o realtime)
-        await new Promise<void>((resolve, reject) => {
+        await new Promise<void>((resolve) => {
           let waitTime = 0;
           const analysisTimeout = setTimeout(async () => {
             console.log('⏰ [BROWSER & TERMINAL] GPT-4o realtime analysis timeout after 15 seconds - trying fallback analysis');
@@ -2726,10 +2948,12 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
             if (!isAnalyzing && analysisResult) {
               clearTimeout(analysisTimeout);
               console.log(`✅ [BROWSER & TERMINAL] Step 1/4: Interview analysis completed successfully after ${waitTime}s`);
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const resultData = analysisResult as any;
               console.log(`🎯 [BROWSER & TERMINAL] Analysis result received:`, {
-                hasOverallScore: !!analysisResult?.overall_score,
-                hasAudioAnalysis: !!analysisResult?.audio_analysis,
-                source: analysisResult?.source || 'unknown'
+                hasOverallScore: !!resultData?.overall_score,
+                hasAudioAnalysis: !!resultData?.audio_analysis,
+                source: resultData?.source || 'unknown'
               });
               resolve();
             } else if (!isAnalyzing && analysisError) {
@@ -2783,15 +3007,17 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
             const analysisTime = new Date(parsedAnalysis.timestamp).getTime();
             const isRecentAnalysis = analysisTime > analysisStartTime;
             
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const analysisData = parsedAnalysis as any;
             console.log('🔍 [BROWSER & TERMINAL] Analysis verification:', {
-              hasOverallScore: !!parsedAnalysis.overall_score,
-              hasAudioAnalysis: !!parsedAnalysis.audio_analysis,
-              hasDetailedFeedback: !!parsedAnalysis.detailed_feedback,
-              source: parsedAnalysis.source,
-              timestamp: parsedAnalysis.timestamp,
+              hasOverallScore: !!analysisData.overall_score,
+              hasAudioAnalysis: !!analysisData.audio_analysis,
+              hasDetailedFeedback: !!analysisData.detailed_feedback,
+              source: analysisData.source,
+              timestamp: analysisData.timestamp,
               analysisAge: `${(new Date().getTime() - analysisTime) / 1000}s ago`,
               isRecentAnalysis,
-              isFallback: !!parsedAnalysis.is_fallback
+              isFallback: !!analysisData.is_fallback
             });
             
             if (isRecentAnalysis) {
@@ -2820,7 +3046,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                 console.log('🔄 [BROWSER & TERMINAL] Fallback already running or analysis completed, skipping old analysis fallback');
               }
             }
-          } catch (e) {
+          } catch {
             console.error('❌ [BROWSER & TERMINAL] Analysis verification: Saved analysis is corrupted');
             // Only trigger fallback if we don't have a valid analysis and analysis is not completed
             if (!isFallbackRunning && !analysisCompleted) {
@@ -2949,6 +3175,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       
       // Also clear from WebRTC service if available
       if (webrtcServiceRef.current) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const webrtcService = webrtcServiceRef.current as any;
         if (typeof webrtcService.clearCloudinaryUrls === 'function') {
           webrtcService.clearCloudinaryUrls();
@@ -3041,6 +3268,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const toggleAiVolume = () => {
     setMediaState(prev => ({ ...prev, aiVolume: !prev.aiVolume }));
     if (webrtcServiceRef.current) {
@@ -3132,6 +3360,22 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                 <Bot className="w-4 h-4 mr-2" />
                 <span className="hidden sm:inline">Digital Human</span>
                 <span className="sm:hidden">Avatar</span>
+              </Button>
+
+              {/* Visual Effect Toggle Button */}
+              <Button
+                onClick={() => setShowVisualEffect(!showVisualEffect)}
+                variant="outline"
+                size="sm"
+                className={`backdrop-blur-sm border-white/30 text-white hover:bg-white/30 ${
+                  showVisualEffect 
+                    ? 'bg-purple-500/50 border-purple-400' 
+                    : 'bg-white/20 hover:text-white'
+                }`}
+              >
+                <Waves className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">3D Effect</span>
+                <span className="sm:hidden">3D</span>
               </Button>
 
               {/* Dual Architecture Button */}
@@ -3375,7 +3619,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
           <div className="space-y-2 sm:space-y-4 h-full">
 
             {/* Section 3 - AI Avatar */}
-            <Card className="bg-white/90 shadow-xl border-0 h-[45vh] sm:h-[47vh]">
+            <Card className="bg-white/90 shadow-xl border-0 h-[70vh] sm:h-[72vh]">
               <div className="bg-gradient-to-r from-orange-500 to-yellow-500 p-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
@@ -3420,7 +3664,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                       {/* Center point (stone impact) */}
                       <div className="absolute inset-0 flex items-center justify-center">
                         {/* Dynamic stone-in-water ripples */}
-                        {rippleEffects.map((ripple, index) => {
+                        {rippleEffects.map((ripple) => {
                           const age = (Date.now() - ripple.timestamp) / 1000; // Age in seconds
                           const maxAge = 3; // 3 second animation
                           const progress = Math.min(age / maxAge, 1);
@@ -3545,37 +3789,34 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                       </div>
                     </div>
                   ) : (
-                    /* Digital Human Mode (ZegoCloud Remote Video) */
+                    /* Digital Human Mode OR Visual Effect Mode */
                     <>
-                      {/* Digital Human Remote Video - shown instead of Talking/Non-Talking Avatars */}
-                      <div
-                        id="remote-video"
-                        ref={zegoRemoteVideoRef}
-                        className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center"
-                      >
-                        {activeStreams.length === 0 && (
-                          <div className="text-gray-500 text-center">
-                            <div className="text-4xl sm:text-6xl mb-2">🤖</div>
-                            <p className="text-sm">Waiting for Digital Human...</p>
-                            <p className="text-xs mt-1">Digital Human will appear here when ready</p>
-                          </div>
-                        )}
+                      {/* Always render both, but show/hide based on toggle */}
+                      <div className={`w-full h-full absolute inset-0 ${showVisualEffect ? 'hidden' : 'block'}`}>
+                        {/* Digital Human Remote Video */}
+                        <div
+                          id="remote-video"
+                          ref={zegoRemoteVideoRef}
+                          className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center"
+                        >
+                          {activeStreams.length === 0 && (
+                            <div className="text-gray-500 text-center">
+                              <div className="text-4xl sm:text-6xl mb-2">🤖</div>
+                              <p className="text-sm">Waiting for Digital Human...</p>
+                              <p className="text-xs mt-1">Digital Human will appear here when ready</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* 3D Visual Effect - Circular Ring Visualizer */}
+                      <div className={`w-full h-full absolute inset-0 ${showVisualEffect ? 'block' : 'hidden'}`}>
+                        <ThreeAudioVisualizer analyser={analyserRef.current} />
                       </div>
                     </>
                   )}
 
-                      {/* Status Badge - Hidden in ripple mode */}
-                      {!showWaveVisualization && (
-                        <div className="absolute bottom-1 sm:bottom-2 left-1/2 transform -translate-x-1/2">
-                          <div className={`text-xs px-2 py-1 rounded-full font-medium ${isEnding ? 'bg-red-500 text-white' : 'bg-accent text-brown-dark'}`}>
-                            {isAnalyzing ? 'ANALYZING' : 
-                             (isEnding ? 'ENDING' : 
-                              (isWelcomePlaying ? 'WELCOME' : 
-                               (isConcludingPlaying ? 'CONCLUDING' : 
-                                (isSpeaking ? 'SPEAKING' : 'LISTENING'))))}
-                          </div>
-                        </div>
-                      )}
+                      {/* Status Badge - Removed per user request */}
 
                   {/* Status Messages Overlay - Hidden in ripple mode */}
                       {!showWaveVisualization && (
@@ -3607,13 +3848,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                               </p>
                             </div>
                           )}
-                          {isSpeaking && !isWelcomePlaying && !isConcludingPlaying && (
-                            <div className="absolute top-2 left-2 right-2 p-2 bg-green-100 rounded-lg border border-green-300">
-                              <p className="text-xs text-green-800 font-medium">
-                                🎤 AI is speaking...
-                              </p>
-                            </div>
-                          )}
+                          {/* AI Speaking tag removed per user request */}
                           {isAnalyzing && (
                             <div className="absolute top-2 left-2 right-2 p-2 bg-blue-100 rounded-lg border border-blue-300">
                               <p className="text-xs text-blue-800 font-medium">
@@ -3687,212 +3922,59 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
               </div>
             )}
 
-            {/* Task Management Section - Show when Digital Human task is active */}
-            {selectedTaskId && (
+            {/* Task Management and Drive-by-Audio sections removed as requested */}
+
+            {/* ZegoCloud status panels removed as requested */}
+
+            {/* Current AI Response Progress Bar */}
+            {currentResponseProgress && (
               <Card className="bg-white/90 shadow-xl border-0 mb-4">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center justify-between">
-                    <span>🎭 Digital Human Task Management</span>
-                    <Badge variant="outline" className="font-mono text-xs">{selectedTaskId}</Badge>
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                    AI Response Progress
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="pt-0 space-y-3">
-                  {/* Task Management Buttons */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button 
-                      onClick={getStreamTaskStatus}
-                      variant="outline"
-                      className="flex items-center gap-2 text-xs"
-                      size="sm"
-                    >
-                      <Users className="w-3 h-3" />
-                      Get Status
-                    </Button>
-
-                    <Button 
-                      onClick={stopStreamTask}
-                      variant="destructive"
-                      className="flex items-center gap-2 text-xs"
-                      size="sm"
-                    >
-                      <Video className="w-3 h-3" />
-                      Stop Task
-                    </Button>
-                  </div>
-
-                  {/* Display Results */}
-                  {streamTaskStatus && (
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded text-xs">
-                      <h5 className="font-semibold mb-1">Task Status</h5>
-                      <div className="space-y-1 text-xs">
-                        <p><span className="font-semibold">Status:</span> {streamTaskStatus.stream_task?.status_text || 'Unknown'}</p>
-                        <p><span className="font-semibold">Room:</span> {streamTaskStatus.stream_task?.room_id || 'N/A'}</p>
-                        <p><span className="font-semibold">Stream:</span> {streamTaskStatus.stream_task?.stream_id || 'N/A'}</p>
-                      </div>
+                <CardContent className="pt-0">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium">Current Response</span>
+                      <span className="text-gray-600 font-semibold">{currentResponseProgress.progress}%</span>
                     </div>
-                  )}
-
-                  {stopTaskResult && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded text-xs">
-                      <p className="text-green-700">✅ {stopTaskResult.message || 'Task stopped successfully'}</p>
+                    <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                      <div 
+                        className={`h-3 rounded-full transition-all duration-300 ${
+                          currentResponseProgress.stage === 'complete' ? 'bg-green-500' :
+                          currentResponseProgress.stage === 'drive' ? 'bg-blue-500' :
+                          currentResponseProgress.stage === 'upload' ? 'bg-yellow-500' :
+                          'bg-purple-500'
+                        }`}
+                        style={{ width: `${currentResponseProgress.progress}%` }}
+                      />
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Drive by Audio Section - Automatic Mode */}
-            {selectedTaskId && cloudinaryUrls.length > 0 && (
-              <Card className="bg-white/90 shadow-xl border-0 mb-4">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center justify-between">
-                    <span>🎵 Automatic Drive by Audio</span>
-                    <Badge variant="outline" className="text-xs">
-                      {cloudinaryUrls.length} Total
-                    </Badge>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0 space-y-3">
-                  {/* Status Display */}
-                  <div className="p-3 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold">Total Audio Responses:</span>
-                      <Badge className="bg-purple-600">{cloudinaryUrls.length}</Badge>
+                    <div className="text-xs text-gray-500 flex items-center justify-between">
+                      <span>
+                        {currentResponseProgress.stage === 'tts' && '🎵 TTS Generation'}
+                        {currentResponseProgress.stage === 'upload' && '📤 Uploading to Cloudinary'}
+                        {currentResponseProgress.stage === 'drive' && '🎬 Driving Digital Human'}
+                        {currentResponseProgress.stage === 'complete' && '✅ Complete'}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        ID: {currentResponseProgress.responseId.substring(0, 8)}
+                      </span>
                     </div>
-                    {selectedAudioUrl && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold">Currently Playing:</span>
-                        <Badge className="bg-blue-600">
-                          Response #{cloudinaryUrls.indexOf(selectedAudioUrl) + 1}
-                        </Badge>
-                      </div>
-                    )}
-                    {isDrivingAudio && (
-                      <div className="mt-2 text-xs text-purple-700 flex items-center gap-2">
-                        <span className="animate-spin">⏳</span>
-                        Driving Digital Human...
+                    {showCompletionNote && (
+                      <div className="mt-2 p-2 rounded bg-yellow-50 border border-yellow-200 text-[10px] sm:text-xs text-yellow-800">
+                        Please hear the full audio and don&apos;t stay quiet — respond with your thoughts.
                       </div>
                     )}
                   </div>
-
-                  {/* Show latest URL */}
-                  {selectedAudioUrl && (
-                    <div className="p-2 bg-gray-50 border border-gray-200 rounded text-xs">
-                      <span className="font-semibold">Latest Audio:</span>
-                      <p className="text-gray-600 mt-1 truncate">
-                        {selectedAudioUrl.substring(selectedAudioUrl.lastIndexOf('/') + 1)}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Display Results */}
-                  {driveByAudioResult && (
-                    <div className="p-3 bg-green-50 border border-green-200 rounded text-xs">
-                      <h5 className="font-semibold mb-1">✅ Successfully Playing</h5>
-                      <div className="space-y-1 text-xs">
-                        <p><span className="font-semibold">Drive ID:</span> {driveByAudioResult.drive_task?.drive_id || 'N/A'}</p>
-                        <p><span className="font-semibold">Mode:</span> Interrupt (1)</p>
-                      </div>
-                    </div>
-                  )}
                 </CardContent>
               </Card>
-            )}
-
-            {/* ZegoCloud Status Panels - Only show when ZegoCloud is connected */}
-            {zegoConnected && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-                {/* Connected Users */}
-                <Card className="bg-white/90 shadow-xl border-0">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-sm">
-                      <Users className="w-4 h-4" />
-                      Connected Users ({connectedUsers.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {connectedUsers.length === 0 ? (
-                      <p className="text-gray-500 text-xs">No other users in room</p>
-                    ) : (
-                      <div className="space-y-1">
-                        {connectedUsers.map((user, index) => (
-                          <div key={index} className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                            <span className="text-xs">{user.userID}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Active Streams */}
-                <Card className="bg-white/90 shadow-xl border-0">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-sm">
-                      <Video className="w-4 h-4" />
-                      Active Streams ({activeStreams.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {activeStreams.length === 0 ? (
-                      <p className="text-gray-500 text-xs">No active streams</p>
-                    ) : (
-                      <div className="space-y-1">
-                        {activeStreams.map((stream, index) => (
-                          <div key={index} className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                            <span className="text-xs">{stream.streamID}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* System Support */}
-                <Card className="bg-white/90 shadow-xl border-0">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">System Support</CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {systemRequirements ? (
-                      <div className="space-y-1 text-xs">
-                        <div className="flex justify-between">
-                          <span>WebRTC:</span>
-                          <Badge variant={systemRequirements.webRTC ? "default" : "destructive"} className="text-xs px-1 py-0">
-                            {systemRequirements.webRTC ? "✓" : "✗"}
-                          </Badge>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Camera:</span>
-                          <Badge variant={systemRequirements.camera ? "default" : "destructive"} className="text-xs px-1 py-0">
-                            {systemRequirements.camera ? "✓" : "✗"}
-                          </Badge>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Microphone:</span>
-                          <Badge variant={systemRequirements.microphone ? "default" : "destructive"} className="text-xs px-1 py-0">
-                            {systemRequirements.microphone ? "✓" : "✗"}
-                          </Badge>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>H.264:</span>
-                          <Badge variant={systemRequirements.videoCodec.H264 ? "default" : "destructive"} className="text-xs px-1 py-0">
-                            {systemRequirements.videoCodec.H264 ? "✓" : "✗"}
-                          </Badge>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-gray-500 text-xs">Checking compatibility...</p>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
             )}
 
             {/* Section 4 - AI Transcript */}
-            <Card className="bg-white/90 shadow-xl border-0 h-[45vh] sm:h-[47vh]">
+            <Card className="bg-white/90 shadow-xl border-0 h-[30vh] sm:h-[28vh]">
               <div className="bg-gradient-to-r from-green-400 to-green-500 p-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
@@ -3906,7 +3988,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                 <div className="bg-green-50 rounded-lg p-2 h-[calc(100%-40px)] shadow-inner overflow-y-auto">
                   {aiTranscripts.length > 0 ? (
                     <div className="space-y-2">
-                      {aiTranscripts.map((entry) => (
+                      {aiTranscripts.slice().reverse().map((entry) => (
                         <div key={entry.id} className="bg-white rounded-lg p-2 shadow-sm">
                           <div className="text-xs text-gray-500 mb-1">
                             {entry.timestamp.toLocaleTimeString()}

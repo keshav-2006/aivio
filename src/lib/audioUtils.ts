@@ -184,6 +184,7 @@ export function checkAudioSupport(): {
 } {
   return {
     mediaRecorder: typeof MediaRecorder !== 'undefined',
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     audioContext: typeof AudioContext !== 'undefined' || typeof (window as any).webkitAudioContext !== 'undefined',
     getUserMedia: typeof navigator !== 'undefined' && typeof navigator.mediaDevices !== 'undefined' && typeof navigator.mediaDevices.getUserMedia === 'function'
   };

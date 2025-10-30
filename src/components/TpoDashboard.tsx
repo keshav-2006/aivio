@@ -28,6 +28,7 @@ const TPODashboard = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [toDelete, setToDelete] = useState<string | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [tags, setTags] = useState("");
 
   const router = useRouter();

@@ -45,7 +45,7 @@ const HighlightBanner = () => {
             <Card key={index} className="bg-white/90 backdrop-blur-sm border-0 hover:bg-white transition-all duration-300 hover:scale-105">
               <CardContent className="p-6 text-center">
                 <Quote className="w-8 h-8 text-primary mx-auto mb-4 opacity-60" />
-                <p className="text-gray-700 mb-4 italic">"{highlight.quote}"</p>
+                <p className="text-gray-700 mb-4 italic">&quot;{highlight.quote}&quot;</p>
                 
                 <div className="flex justify-center mb-3">
                   {[...Array(highlight.rating)].map((_, i) => (

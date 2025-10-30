@@ -298,20 +298,11 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
-    Upload,
     Edit,
-    Building2,
-    Briefcase,
-    Send,
     CheckCircle,
     Trophy,
     X,
-    Download,
-    ChevronRight,
-    Filter,
-    Star,
     HelpCircle,
     Menu,
     Home,
@@ -320,22 +311,16 @@ import {
     BarChart3,
     LogOut,
     ChevronLeft,
-    Users,
     Calendar,
-    Target,
-    TrendingUp,
     Clock,
-    Award,
     Brain,
     Zap,
     Mail,
     Phone,
     MapPin,
     GraduationCap,
-    Shield,
-    Activity
+    Shield
 } from 'lucide-react'
-import { apiService } from '@/services/apiService'
 
 interface TPOAnnouncement {
     _id: string;
@@ -379,6 +364,7 @@ const AIDashboard = () => {
                     },
                 });
                 const data = await res.json();
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 setTpoJobs(data?.data?.docs || []);
             } catch (err) {
                 console.error("Error fetching TPO jobs:", err);
@@ -513,7 +499,7 @@ const AIDashboard = () => {
                                     Edit Profile
                                 </Button>
                                 <Button variant="outline" className="border-orange-300 text-orange-700 hover:bg-orange-50/50">
-                                    <Download className="w-4 h-4 mr-2" />
+                                    {/* <Download className="w-4 h-4 mr-2" /> */}
                                     Download CV
                                 </Button>
                             </div>
@@ -538,7 +524,7 @@ const AIDashboard = () => {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <ServicesTabs services={servicesUsed} navigateToPage={navigateToPage} />
+                    <ServicesTabs services={servicesUsed} />    
                 </CardContent>
             </Card>
 
@@ -548,7 +534,7 @@ const AIDashboard = () => {
                 <CardHeader>
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center shadow-lg">
-                            <Activity className="w-5 h-5 text-white" />
+                            {/* <Activity className="w-5 h-5 text-white" /> */}
                         </div>
                         <div>
                             <CardTitle className="text-xl text-orange-900">Recent Activity</CardTitle>
@@ -605,12 +591,12 @@ const AIDashboard = () => {
     )
 
 // Tabs component for services
-function ServicesTabs({ services, navigateToPage }) {
+function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
     const [activeTab, setActiveTab] = useState(0);
     return (
         <div>
             <div className="flex border-b border-orange-200 mb-4">
-                {services.map((service, idx) => (
+                {services.map((service:any, idx:any) => (
                     <button
                         key={service.name}
                         className={`px-6 py-2 font-medium text-orange-900 transition-all duration-200 focus:outline-none ${activeTab === idx ? 'border-b-4 border-orange-500 bg-white/50' : 'hover:bg-orange-100/40'}`}
