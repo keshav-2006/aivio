@@ -697,7 +697,7 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
                         className={`px-6 py-2 font-medium text-orange-900 transition-all duration-200 focus:outline-none ${activeTab === idx ? 'border-b-4 border-orange-500 bg-white/50' : 'hover:bg-orange-100/40'}`}
                         onClick={() => {
                             setActiveTab(idx);
-                            navigateToPage(service.href);
+                            // navigateToPage(service.href);
                         }}
                     >
                         <span className="flex items-center gap-2">

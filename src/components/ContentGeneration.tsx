@@ -730,7 +730,7 @@ const VideoLinguaGen = () => {
     };
 
     fetchTranscriptions();
-  }, []);
+  }, [endpoints.transcript, videoUrl, transcriptLanguage]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const generatePDFfromAPI = (item: any) => {

@@ -106,7 +106,7 @@ const ZegoDigitalHuman: React.FC<ZegoDigitalHumanProps> = ({
         clearInterval(analysisIntervalRef.current);
       }
     };
-  }, [audioElement, sessionId, isInitialized, onError, onStatusChange]);
+  }, [audioElement, sessionId, isInitialized, onError, onStatusChange,session]);
 
   // Start video playback
   const startVideo = useCallback(async () => {

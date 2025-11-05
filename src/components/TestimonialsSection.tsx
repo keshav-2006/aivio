@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Star, Quote } from 'lucide-react';
+import Image from 'next/image';
 
 const TestimonialsSection = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -137,9 +138,11 @@ const TestimonialsSection = () => {
                     <CardContent className="p-6 relative h-full flex flex-col">
                       <div className="flex items-center gap-4 mb-4">
                         <div className="relative">
-                          <img 
+                          <Image
                             src={testimonial.image} 
                             alt={testimonial.name}
+                            width={100}
+                            height={100}
                             className="w-16 h-16 rounded-full object-cover border-2 border-orange-200 group-hover:border-orange-400 transition-colors duration-300"
                           />
                           <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">

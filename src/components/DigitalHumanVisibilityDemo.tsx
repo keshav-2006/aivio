@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useDigitalHumanVisibility, DigitalHumanVisibilityManager } from '@/lib/digitalHumanVisibility';
+import { useDigitalHumanVisibility } from '@/lib/digitalHumanVisibility';
+import Image from 'next/image';
 
 interface DigitalHumanVisibilityDemoProps {
   className?: string;
@@ -26,7 +27,7 @@ export default function DigitalHumanVisibilityDemo({ className }: DigitalHumanVi
 
   useEffect(() => {
     loadDigitalHumans(selectedFetchMode);
-  }, [selectedFetchMode]);
+  }, [selectedFetchMode,loadDigitalHumans]);
 
   const handleCheckVisibility = async () => {
     if (!selectedHumanId) return;
@@ -201,7 +202,7 @@ export default function DigitalHumanVisibilityDemo({ className }: DigitalHumanVi
                   ID: {human.digital_human_id}
                 </p>
                 {human.avatar_url && (
-                  <img
+                  <Image
                     src={human.avatar_url}
                     alt={human.name}
                     className="w-full h-32 object-cover rounded"

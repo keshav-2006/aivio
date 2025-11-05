@@ -14,7 +14,7 @@ const ProfileBuilder = () => {
   const router = useRouter();
 
   // JWT Token - In production, this would come from auth context/localStorage
-  const token =  localStorage.getItem('token');
+  const token =  localStorage.getItem('token') || sessionStorage.getItem('token') || '';
 
   const [formData, setFormData] = useState({
     githubUsername: "",

@@ -6,6 +6,7 @@ import { BarChart3 } from "lucide-react";
 import { toast, Toaster } from "sonner";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
+import Image from 'next/image';
 
 const InterviewComplete = () => {
   // const navigate = useNavigate();
@@ -254,7 +255,7 @@ const InterviewComplete = () => {
         <Card className="w-full max-w-2xl bg-white/90 backdrop-blur-sm shadow-2xl border border-white/20">
           <CardHeader className="text-center pb-6">
             <div className="w-40 h-40 mx-auto bg-gradient-to-r from-orange-500 to-yellow-500 rounded-full flex items-center justify-center mb-8 shadow-2xl border-4 border-yellow-400 animate-pulse">
-              <span className="text-[7rem] drop-shadow-lg"><img src="/namastey.png" alt="namastey" className="w-28 h-28 object-contain justify-center align-middle" /></span>
+              <span className="text-[7rem] drop-shadow-lg"><Image src="/namastey.png" alt="namastey" width={100} height={100} className="w-28 h-28 object-contain justify-center align-middle" /></span>
             </div>
             <CardTitle className="text-3xl font-bold text-gray-800">
               Thank You for Your  Interview!

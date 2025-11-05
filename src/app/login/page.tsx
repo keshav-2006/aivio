@@ -79,7 +79,7 @@ export default function LoginPage() {
       }
 
       // ✅ Choose storage based on "Remember Me" checkbox
-      const storage = rememberMe ? localStorage : sessionStorage;
+      const storage = localStorage ;
       
       // ✅ Save token to selected storage
       storage.setItem("token", token);

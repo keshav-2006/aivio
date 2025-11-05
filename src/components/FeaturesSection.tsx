@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Bot, FileText, Video, BarChart3, Users, Briefcase, Sparkles, TrendingUp } from 'lucide-react';
+import { Bot, FileText, BarChart3, Sparkles, TrendingUp } from 'lucide-react';
+import Image from 'next/image';
 
 const FeaturesSection = () => {
   const features = [
@@ -76,9 +77,11 @@ const FeaturesSection = () => {
                   {feature.description}
                 </p>
                 <div className="rounded-lg overflow-hidden shadow-lg group-hover:shadow-xl transition-shadow duration-300 relative">
-                  <img 
+                  <Image 
                     src={feature.image} 
                     alt={feature.title}
+                    width={100}
+                    height={100}
                     className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-yellow-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>

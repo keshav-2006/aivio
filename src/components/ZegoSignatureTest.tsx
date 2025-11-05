@@ -4,8 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Image from 'next/image';
 
-interface SignatureTestProps {}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+
+interface SignatureTestProps {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+} 
 
 interface TestResults {
   signature?: any;
@@ -610,7 +615,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
                                <p className="text-sm text-gray-600">Public: {humanDetail.details.Data?.IsPublic ? 'Yes' : 'No'}</p>
                              </div>
                              {humanDetail.details.Data?.AvatarUrl && (
-                               <img 
+                               <Image
                                  src={humanDetail.details.Data.AvatarUrl} 
                                  alt={humanDetail.details.Data.Name}
                                  className="w-16 h-16 rounded-full object-cover"

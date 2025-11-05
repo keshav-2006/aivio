@@ -1,6 +1,7 @@
-import { Button } from '@/components/ui/button';
+// import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Play, Star, Users, TrendingUp } from 'lucide-react';
+import { Star } from 'lucide-react';
+import Image from 'next/image';
 
 const HeroSection = () => {
   return (
@@ -54,10 +55,12 @@ const HeroSection = () => {
           <div className="relative">
             <div className="relative z-10">
               <div className="rounded-2xl overflow-hidden shadow-2xl bg-white p-2">
-                <img 
+                <Image
                   src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
                   alt="Professional interview conversation between candidates and interviewer" 
                   className="w-full h-[500px] object-cover rounded-xl"
+                  width={100}
+                  height={100}
                 />
               </div>
             </div>

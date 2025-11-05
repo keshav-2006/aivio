@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Copy, Key, Shield, Clock, Hash, TestTube, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import Image from 'next/image';
 
 interface CommonParams {
   AppId: string;
@@ -1141,7 +1142,7 @@ const ZegoSignatureGenerator: React.FC = () => {
                         </div>
                         {humanDetail.details.Data?.AvatarUrl && (
                           <div className="flex-shrink-0">
-                            <img 
+                            <Image
                               src={humanDetail.details.Data.AvatarUrl} 
                               alt={humanDetail.details.Data.Name}
                               className="w-20 h-20 rounded-full object-cover border-2 border-white shadow-lg"

@@ -62,42 +62,7 @@ const ZegoVideoCall: React.FC<ZegoVideoCallProps> = ({
   const [publishQuality, setPublishQuality] = useState<any>(null);
   const [playQuality, setPlayQuality] = useState<any>(null);
 
-  // Initialize ZegoCloud Service - FROM DOCUMENTATION
-  useEffect(() => {
-    const initializeZego = async () => {
-      if (!appId || !serverSecret) {
-        console.error('❌ [ZEGO-UI] Missing AppID or ServerSecret');
-        return;
-      }
-
-      try {
-        console.log('🚀 [ZEGO-UI] Initializing ZegoCloud service...');
-        
-        // Create ZegoCloud service instance - FROM DOCUMENTATION
-        const service = new ZegoCloudService(appId, serverSecret);
-        
-        // Initialize the engine - FROM DOCUMENTATION  
-        await service.initializeZegoEngine();
-        setZegoService(service);
-        setIsInitialized(true);
-        
-        // Set up event listeners - FROM DOCUMENTATION
-        setupEventListeners(service);
-        
-        // Check system requirements - FROM DOCUMENTATION
-        await checkSystemCompatibility(service);
-        
-        console.log('✅ [ZEGO-UI] ZegoCloud service initialized successfully');
-        
-      } catch (error) {
-        console.error('❌ [ZEGO-UI] Failed to initialize ZegoCloud:', error);
-      }
-    };
-
-    initializeZego();
-  }, [appId, serverSecret]);
-
-  // Setup Event Listeners - FROM DOCUMENTATION
+    // Setup Event Listeners - FROM DOCUMENTATION
   const setupEventListeners = useCallback((service: ZegoCloudService) => {
     console.log('🎧 [ZEGO-UI] Setting up event listeners...');
 
@@ -173,6 +138,43 @@ const ZegoVideoCall: React.FC<ZegoVideoCallProps> = ({
     });
 
   }, []);
+
+  // Initialize ZegoCloud Service - FROM DOCUMENTATION
+  useEffect(() => {
+    const initializeZego = async () => {
+      if (!appId || !serverSecret) {
+        console.error('❌ [ZEGO-UI] Missing AppID or ServerSecret');
+        return;
+      }
+
+      try {
+        console.log('🚀 [ZEGO-UI] Initializing ZegoCloud service...');
+        
+        // Create ZegoCloud service instance - FROM DOCUMENTATION
+        const service = new ZegoCloudService(appId, serverSecret);
+        
+        // Initialize the engine - FROM DOCUMENTATION  
+        await service.initializeZegoEngine();
+        setZegoService(service);
+        setIsInitialized(true);
+        
+        // Set up event listeners - FROM DOCUMENTATION
+        setupEventListeners(service);
+        
+        // Check system requirements - FROM DOCUMENTATION
+        await checkSystemCompatibility(service);
+        
+        console.log('✅ [ZEGO-UI] ZegoCloud service initialized successfully');
+        
+      } catch (error) {
+        console.error('❌ [ZEGO-UI] Failed to initialize ZegoCloud:', error);
+      }
+    };
+
+    initializeZego();
+  }, [appId, serverSecret, setupEventListeners]);
+
+
 
   // Check System Requirements - FROM DOCUMENTATION
   const checkSystemCompatibility = async (service: ZegoCloudService) => {

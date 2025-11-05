@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React  from 'react';
+import Image from 'next/image';
 
 const Hero = () => {
     return (
@@ -6,7 +7,7 @@ const Hero = () => {
 
             <div className="relative py-12 bg-gray-900 sm:py-16 lg:py-20 xl:pt-32 xl:pb-44">
                 <div className="absolute inset-0 hidden lg:block">
-                    <img className="object-cover object-right-bottom w-full h-full" src="https://cdn.rareblocks.xyz/collection/clarity-ecommerce/images/hero/1/background.png" alt="" />
+                    <Image className="object-cover object-right-bottom w-full h-full" src="https://cdn.rareblocks.xyz/collection/clarity-ecommerce/images/hero/1/background.png" alt="" />
                 </div>
 
                 <div className="relative px-4 mx-auto sm:px-6 lg:px-8 max-w-7xl">
@@ -73,7 +74,7 @@ const Hero = () => {
                 </div>
 
                 <div className="mt-8 lg:hidden">
-                    <img className="object-cover w-full h-full" src="https://cdn.rareblocks.xyz/collection/clarity-ecommerce/images/hero/1/bg.png" alt="" />
+                    <Image className="object-cover w-full h-full" src="https://cdn.rareblocks.xyz/collection/clarity-ecommerce/images/hero/1/bg.png" alt="" />
                 </div>
             </div>
         </section>

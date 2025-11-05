@@ -200,7 +200,7 @@ const CVBoostr = () => {
                 method: "POST",
                 body: formData,
                 headers: {
-                    Authorization: `Bearer ${typeof window !== 'undefined' ? localStorage.getItem('token') : ''}`
+                    Authorization: `Bearer ${typeof window !== 'undefined' ? localStorage.getItem('token') : sessionStorage.getItem('token')}`
                 }
             });
 
