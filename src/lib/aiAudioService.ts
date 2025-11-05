@@ -410,7 +410,7 @@ export function createAIAudioService(interviewId: string): AIAudioService {
 }
 
 // Utility function to check if AI audio service is supported
-export function isAIAudioServiceSupported(): boolean {
+export function iAivioAudioServiceSupported(): boolean {
   try {
     return !!(
       window.MediaRecorder && 

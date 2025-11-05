@@ -22,7 +22,7 @@ const ProfileInterviewSetup = () => {
   const [interviewMode, setInterviewMode] = useState<'free' | 'paid'>('free');
 
   // Configuration
-  const BASE_URL = "http://localhost:3001";
+  const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL;
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
 
   // Load interview mode from localStorage

@@ -2178,11 +2178,21 @@ async function makeZegoRequest(action, bodyParams = {}) {
       body: JSON.stringify(bodyParams)
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
+    // Read the response body first, even if status is not OK
     const data = await response.json();
+    
+    // Check if the response is not OK, but log the actual error from ZEGO
+    if (!response.ok) {
+      console.error('❌ [ZEGO] HTTP error response:', {
+        status: response.status,
+        statusText: response.statusText,
+        code: data.Code,
+        message: data.Message,
+        requestId: data.RequestId
+      });
+      // Still return the data so we can see ZEGO's error message
+      return data;
+    }
     
     console.log('✅ [ZEGO] API response received:', {
       action,
@@ -2951,17 +2961,28 @@ app.get('/api/zego/test-signature', async (req, res) => {
       Limit: 1
     });
 
-    console.log('✅ [ZEGO] Signature test successful:', {
-      appId: process.env.ZEGO_APP_ID,
-      timestamp: commonParams.Timestamp,
-      signatureNonce: commonParams.SignatureNonce,
-      signatureLength: testSignature.length,
-      testApiSuccess: testResponse.Code === 0
-    });
+    const isSuccess = testResponse && testResponse.Code === 0;
+    
+    if (isSuccess) {
+      console.log('✅ [ZEGO] Signature test successful:', {
+        appId: process.env.ZEGO_APP_ID,
+        timestamp: commonParams.Timestamp,
+        signatureNonce: commonParams.SignatureNonce,
+        signatureLength: testSignature.length,
+        testApiSuccess: true
+      });
+    } else {
+      console.warn('⚠️ [ZEGO] Signature test got response but API returned error:', {
+        appId: process.env.ZEGO_APP_ID,
+        code: testResponse?.Code,
+        message: testResponse?.Message,
+        requestId: testResponse?.RequestId
+      });
+    }
 
     res.json({
-      success: true,
-      message: 'Signature generation and validation successful',
+      success: isSuccess,
+      message: isSuccess ? 'Signature generation and validation successful' : 'Signature generated but API returned error',
       signature: {
         appId: process.env.ZEGO_APP_ID,
         timestamp: commonParams.Timestamp,
@@ -2970,10 +2991,11 @@ app.get('/api/zego/test-signature', async (req, res) => {
         signatureLength: testSignature.length
       },
       testApi: {
-        success: testResponse.Code === 0,
-        code: testResponse.Code,
-        message: testResponse.Message,
-        requestId: testResponse.RequestId
+        success: isSuccess,
+        code: testResponse?.Code,
+        message: testResponse?.Message,
+        requestId: testResponse?.RequestId,
+        fullResponse: testResponse
       },
       environment: {
         hasAppId: !!process.env.ZEGO_APP_ID,

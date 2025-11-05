@@ -123,7 +123,7 @@ export default function RegistrationPage() {
         userPayload.collegeName = data.companyName;
       }
 
-      const res = await fetch("https://node.skillara.asia/api/auth/register", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/register`, {
         method: "POST",
         body: JSON.stringify(userPayload),
         headers: { "Content-Type": "application/json" },
@@ -208,7 +208,7 @@ export default function RegistrationPage() {
             <Briefcase className="text-white w-5 h-5" />
           </div>
           <h1 className="text-xl font-bold text-gray-800 tracking-tight drop-shadow-sm">
-            SAI
+            Aivio
           </h1>
         </div>
         <button

@@ -480,7 +480,7 @@ class ZegoCloudService {
 
     try {
       // Get ZEGO RTC token from backend - CRITICAL: userID must match exactly
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL || 'http://localhost:3001';
       const tokenResponse = await fetch(`${backendUrl}/api/zego/token`, {
         method: 'POST',
         headers: {

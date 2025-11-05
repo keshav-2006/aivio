@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -25,10 +25,35 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState('student')
   const [error, setError] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
+
+  // Check for existing session on component mount
+  useEffect(() => {
+    const checkExistingSession = () => {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
+      const userId = localStorage.getItem('userId') || sessionStorage.getItem('userId')
+      const userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole')
+      
+      if (token && userId && userRole) {
+        // Check if token is expired
+        const tokenExpiresAt = localStorage.getItem('tokenExpiresAt') || sessionStorage.getItem('tokenExpiresAt')
+        if (tokenExpiresAt) {
+          const expiryTime = parseInt(tokenExpiresAt) * 1000 // Convert to milliseconds
+          if (Date.now() < expiryTime) {
+            // Token is still valid, redirect to dashboard
+            router.push(`/dashboard/${userRole}/${userId}`)
+            return
+          }
+        }
+      }
+    }
+    
+    checkExistingSession()
+  }, [router])
 
   const handleLogin = async () => {
     try {
-      const res = await fetch("https://node.skillara.asia/api/auth/login", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -53,31 +78,37 @@ export default function LoginPage() {
         return;
       }
 
-      // ✅ Save token to localStorage
-      localStorage.setItem("token", token);
+      // ✅ Choose storage based on "Remember Me" checkbox
+      const storage = rememberMe ? localStorage : sessionStorage;
+      
+      // ✅ Save token to selected storage
+      storage.setItem("token", token);
+      
+      // Store rememberMe preference in localStorage (always persistent)
+      localStorage.setItem("rememberMe", rememberMe.toString());
 
-      // ✅ Decode token and store all information in localStorage
+      // ✅ Decode token and store all information in selected storage
       try {
         const payloadBase64 = token.split(".")[1];
         const payload = JSON.parse(atob(payloadBase64));
         console.log("Decoded Token Payload:", payload);
         
-        // Store all token payload data in localStorage
-        localStorage.setItem("userData", JSON.stringify(payload));
+        // Store all token payload data
+        storage.setItem("userData", JSON.stringify(payload));
         
         // Store individual fields for easy access
-        if (payload.email) localStorage.setItem("email", payload.email);
-        if (payload.userId) localStorage.setItem("userId", payload.userId);
-        if (payload.role) localStorage.setItem("userRole", payload.role);
-        if (payload.username) localStorage.setItem("username", payload.username);
-        if (payload.name) localStorage.setItem("name", payload.name);
-        if (payload.iat) localStorage.setItem("tokenIssuedAt", payload.iat.toString());
-        if (payload.exp) localStorage.setItem("tokenExpiresAt", payload.exp.toString());
+        if (payload.email) storage.setItem("email", payload.email);
+        if (payload.userId) storage.setItem("userId", payload.userId);
+        if (payload.role) storage.setItem("userRole", payload.role);
+        if (payload.username) storage.setItem("username", payload.username);
+        if (payload.name) storage.setItem("name", payload.name);
+        if (payload.iat) storage.setItem("tokenIssuedAt", payload.iat.toString());
+        if (payload.exp) storage.setItem("tokenExpiresAt", payload.exp.toString());
         
         // Store any other fields that might be in the token
         Object.keys(payload).forEach(key => {
           if (!['email', 'userId', 'role', 'username', 'name', 'iat', 'exp'].includes(key)) {
-            localStorage.setItem(`token_${key}`, JSON.stringify(payload[key]));
+            storage.setItem(`token_${key}`, JSON.stringify(payload[key]));
           }
         });
       } catch (error) {
@@ -101,7 +132,7 @@ export default function LoginPage() {
           <div className="bg-yellow-400 p-2 rounded-lg shadow">
             <Briefcase className="text-white w-5 h-5" />
           </div>
-          <h1 className="text-xl font-bold text-gray-800 tracking-tight drop-shadow-sm">SAI</h1>
+          <h1 className="text-xl font-bold text-gray-800 tracking-tight drop-shadow-sm">Aivio</h1>
         </div>
         <button
           className="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-4 py-2 rounded-lg shadow-md hover:shadow-xl transition-all"
@@ -165,6 +196,19 @@ export default function LoginPage() {
                 placeholder="Enter your password"
                 className="bg-white/70 backdrop-blur-sm"
               />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="rememberMe"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 text-yellow-500 bg-white/70 border-gray-300 rounded focus:ring-yellow-500 focus:ring-2 cursor-pointer"
+              />
+              <Label htmlFor="rememberMe" className="text-gray-800 cursor-pointer select-none">
+                Remember Me
+              </Label>
             </div>
 
             <Button

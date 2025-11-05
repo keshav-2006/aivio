@@ -80,7 +80,7 @@ const CVBoostr = () => {
             const paymentFormData = new FormData();
             paymentFormData.append("payment", "1");
             
-            const response = await fetch(`https://resumeserver.skillara.asia/api/resume/${cvData.resume_id}`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_FLASK_URL}/api/resume/${cvData.resume_id}`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${typeof window !== 'undefined' ? localStorage.getItem('token') : ''}`
@@ -196,7 +196,7 @@ const CVBoostr = () => {
         formData.append("payment", isPaid ? "1" : "0");
 
         try {
-            const response = await fetch("https://node.skillara.asia/api/resume/generate-resume", {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/resume/generate-resume`, {
                 method: "POST",
                 body: formData,
                 headers: {
@@ -217,7 +217,7 @@ const CVBoostr = () => {
             const paymentFormData = new FormData();
             paymentFormData.append("payment", isPaid ? "1" : "0");
             
-            const cvResponse = await fetch(`https://resumeserver.skillara.asia/api/resume/${generateResponse.resume_id}`, {
+            const cvResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_FLASK_URL}/api/resume/${generateResponse.resume_id}`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${typeof window !== 'undefined' ? localStorage.getItem('token') : ''}`

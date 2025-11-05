@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { authStorage } from '@/lib/authStorage'
 import {
     Edit,
     CheckCircle,
@@ -67,7 +68,7 @@ const AIDashboard = () => {
         const fetchTPOJobs = async () => {
             try {
                 const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2ODljOGI0NTIwYjBhOTMwN2IyMTNiODIiLCJlbWFpbCI6InNvdXJhdm1pdHJhLm1haWxAZ21haWwuY29tIiwidXNlcm5hbWUiOiJzbV9pMnBsIiwicm9sZSI6ImNhbmRpZGF0ZSIsImNvbGxlZ2VOYW1lIjpudWxsLCJpYXQiOjE3NTYzMTU3OTIsImV4cCI6MTc1NjkyMDU5Mn0.MjiT44csT13IJEO1KvJJdQ8L8z0yorAlnASk6W-PmJw";
-                const res = await fetch("http://localhost:8000/api/tpo/student/announcements", {
+                const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/student/announcements`, {
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`,
@@ -84,6 +85,9 @@ const AIDashboard = () => {
     }, []);
 
     const handleLogout = () => {
+        // Clear all auth data from both localStorage and sessionStorage
+        authStorage.clearAuth();
+        // Redirect to login page
         router.push('/login');
     }
 
@@ -457,7 +461,7 @@ function ServicesTabs({ services , navigateToPage, openReportModal }: { services
                                 setDownloading(true);
 
                                 const response = await fetch(
-                                    `https://node.skillara.asia/api/users/reports/${interviewId}/download`,
+                                    `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/users/reports/${interviewId}/download`,
                                     {
                                     method: "GET",
                                     headers: {

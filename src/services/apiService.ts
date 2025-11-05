@@ -3,6 +3,8 @@
  * Handles all API calls to different servers without proxies
  */
 
+import { authStorage } from '@/lib/authStorage';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -37,7 +39,7 @@ class ApiService {
   };
 
   private getAuthToken(): string | null {
-    return typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    return authStorage.getItem('token');
   }
 
   private async makeRequest<T>(
@@ -374,7 +376,7 @@ class ApiService {
     formData.append('session_id', sessionId);
     formData.append('file', pdfBlob, fileName);
 
-    const url = 'https://node.skillara.asia/api/users/reports';
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/users/reports`;
     return this.makeRequest(url, {
       method: 'POST',
       headers: {
@@ -384,9 +386,20 @@ class ApiService {
     });
   }
 
+  // Get user profile
+  async getUserProfile(): Promise<ApiResponse> {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/users/profile`;
+    return this.makeRequest(url, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${this.getAuthToken()}`,
+      },
+    });
+  }
+
   // Get reports
   async getReports(): Promise<ApiResponse> {
-    const url = 'https://node.skillara.asia/api/users/reports';
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/users/reports`;
     return this.makeRequest(url, {
       method: 'GET',
       headers: {
@@ -397,7 +410,7 @@ class ApiService {
 
   // Get report by session id
   async getReportBySessionId(sessionId: string): Promise<ApiResponse> {
-    const url = `https://node.skillara.asia/api/users/reports/${sessionId}/download`;
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/users/reports/${sessionId}/download`;
     return this.makeRequest(url, {
       method: 'GET',
       headers: {
@@ -409,7 +422,7 @@ class ApiService {
   // Email report
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async emailReport(email: string, sessionId: string, _body: string): Promise<ApiResponse> {
-    const url = `https://node.skillara.asia/api/users/reports/email`;
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/users/reports/email`;
     return this.makeRequest(url, {
       method: 'POST',
       headers: {
@@ -417,7 +430,7 @@ class ApiService {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email: localStorage.getItem('email'),
+        email: authStorage.getItem('email'),
         session_id: sessionId,
         body: "Please find the interview report for you attached.",
       }),

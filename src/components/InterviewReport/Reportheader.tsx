@@ -1,5 +1,6 @@
 import { Download, FileText, User, Briefcase, TrendingUp, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { authStorage } from "@/lib/authStorage";
 
 interface ReportHeaderProps {
   candidateName: string;
@@ -38,15 +39,18 @@ export const ReportHeader = ({
 }: ReportHeaderProps) => {
   // ...existing code...
   const handleLogout = () => {
+    // Clear all auth data from both localStorage and sessionStorage
+    authStorage.clearAuth();
+    // Redirect to login page
     window.location.href = "/login";
   };
 
-  // Use passed interviewId or fallback to localStorage
-  const displayInterviewId = interviewId !== 'N/A' ? interviewId : (localStorage.getItem('interview_session_id') || localStorage.getItem('interview_id') || 'N/A');
+  // Use passed interviewId or fallback to storage
+  const displayInterviewId = interviewId !== 'N/A' ? interviewId : (authStorage.getItem('interview_session_id') || authStorage.getItem('interview_id') || 'N/A');
   
-  // Get logged-in user's username and email from localStorage
-  const loggedInUsername = localStorage.getItem('username') || 'User';
-  const loggedInEmail = localStorage.getItem('email') || '';
+  // Get logged-in user's username and email from storage
+  const loggedInUsername = authStorage.getItem('username') || 'User';
+  const loggedInEmail = authStorage.getItem('email') || '';
 
   console.log("Candidate Name:", candidateName);
   console.log("Candidate Image:", candidateImage);
@@ -64,19 +68,23 @@ export const ReportHeader = ({
 
   return (
     <div className="relative overflow-visible">
+      {/* Logout Button - Fixed Top Right */}
+      <div className="fixed top-6 right-6 z-50">
+        <button
+          onClick={handleLogout}
+          className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white rounded-xl shadow-2xl border border-yellow-400 transition-all duration-300 hover:shadow-3xl hover:scale-105 font-semibold text-sm uppercase tracking-wide px-6 py-3 backdrop-blur-sm"
+          style={{
+            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.15), 0 4px 10px rgba(0, 0, 0, 0.1)',
+          }}
+        >
+          Logout
+        </button>
+      </div>
+
       {/* Background with animated gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-yellow-100 via-yellow-200 to-yellow-400 opacity-30 animate-pulse-glow"></div>
 
       <div className="relative bg-gradient-to-br from-yellow-50 via-yellow-100 to-yellow-200 rounded-3xl shadow-2xl border-2 border-yellow-300 p-8 backdrop-blur-md animate-fade-in">
-        {/* Logout Button - Top Right */}
-        <div className="absolute top-4 right-4">
-          <button
-            onClick={handleLogout}
-            className="bg-gradient-to-r from-yellow-400 to-yellow-600 text-white font-bold px-6 py-2 rounded-full shadow-lg hover:scale-105 hover:shadow-xl transition-all duration-300 border-2 border-yellow-500"
-          >
-            Logout
-          </button>
-        </div>
 
         <div className="flex flex-col gap-6">
 

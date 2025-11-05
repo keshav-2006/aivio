@@ -132,7 +132,7 @@ const VideoLinguaGen = () => {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const BASE_URL = "https://node.skillara.asia/api/content";
+  const BASE_URL = `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/content`;
 
   const handleGoToDashboard = () => {
     // Get user role from localStorage

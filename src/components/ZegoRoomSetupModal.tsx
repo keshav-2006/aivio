@@ -109,7 +109,7 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
       console.log('🧪 [ZEGO-MODAL] Testing ZegoCloud signature generation...');
       
       const startTime = Date.now();
-      const response = await fetch('http://localhost:3001/api/zego/test-signature');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/test-signature`);
       const responseTime = Date.now() - startTime;
       
       if (!response.ok) {
@@ -147,7 +147,7 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
     try {
       console.log('👥 [ZEGO-MODAL] Fetching digital humans...');
       
-      const response = await fetch('http://localhost:3001/api/zego/digital-humans');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/digital-humans`);
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -194,7 +194,7 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
         assets: []
       };
       
-      const response = await fetch('http://localhost:3001/api/zego/create-stream-task', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/create-stream-task`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -241,7 +241,7 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
     try {
       console.log('📊 [ZEGO-MODAL] Getting stream task status...', selectedTaskId);
       
-      const response = await fetch(`http://localhost:3001/api/zego/stream-task/${selectedTaskId}/status`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/stream-task/${selectedTaskId}/status`);
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -272,7 +272,7 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
     try {
       console.log('🛑 [ZEGO-MODAL] Stopping stream task...', selectedTaskId);
       
-      const response = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/stop-stream-task`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

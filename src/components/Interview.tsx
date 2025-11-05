@@ -13,6 +13,7 @@ import { AudioRecorder, AudioPlayer, checkAudioSupport } from "@/lib/audioUtils"
 import { WebRTCService, createWebRTCService, getWebRTCService, resetWebRTCService } from "@/lib/webrtcService";
 import { OpenAIService, createOpenAIService } from "@/lib/openaiService";
 import { OpenAITTSService, createOpenAITTSService, isOpenAITTSSupported } from "@/lib/openaiTtsService";
+import { authStorage } from "@/lib/authStorage";
 
 // Speech Recognition type declarations
 interface SpeechRecognitionEvent {
@@ -80,7 +81,7 @@ const ProfessionalInterview = ({ textOnly = false }: { textOnly?: boolean }) => 
     return finalType;
   };
   const API_BASE = "https://interviewserver.skillara.asia";
-  const AUTH_TOKEN = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  const AUTH_TOKEN = authStorage.getItem('token');
   const [isRecording, setIsRecording] = useState(false);
   const [timeLeft, setTimeLeft] = useState(5 * 60); // 5 minutes
   const [currentQuestion, setCurrentQuestion] = useState(1);
@@ -1799,7 +1800,7 @@ const ProfessionalInterview = ({ textOnly = false }: { textOnly?: boolean }) => 
                 <span className="text-sm sm:text-lg text-white">⭐</span>
               </div>
               <div>
-                <h1 className="text-sm sm:text-lg font-bold text-white">Smart AI Interview</h1>
+                <h1 className="text-sm sm:text-lg font-bold text-white">Aivio</h1>
                 <p className="text-xs text-white/80 hidden sm:block">Interview on: {interviewDomain}</p>
                 <p className="text-xs text-white/80 sm:hidden">{interviewDomain}</p>
               </div>

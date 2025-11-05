@@ -5,6 +5,7 @@ import { StepIndicator } from "@/components/StepIndicator";
 import { Play, ArrowLeft } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
+import { authStorage } from "@/lib/authStorage";
 
 const Welcome = () => {
   // const navigate = useNavigate();
@@ -19,8 +20,8 @@ const Welcome = () => {
   ];
 
   const handleGoToDashboard = () => {
-    // Get user role from localStorage
-    const userRole = typeof window !== 'undefined' ? localStorage.getItem('role') : null;
+    // Get user role from storage (checks both localStorage and sessionStorage)
+    const userRole = authStorage.getItem('role');
     
     // Navigate to appropriate dashboard based on role
     switch(userRole) {

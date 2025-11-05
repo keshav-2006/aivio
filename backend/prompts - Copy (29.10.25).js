@@ -1710,7 +1710,7 @@ Analyze the interview and provide comprehensive feedback in the following JSON f
 AUDIO ANALYSIS (SCOPE: User's audio input and voice context only):
 CRITICAL: Only analyze based on USER'S actual spoken responses, NOT interviewer questions or AI responses.
 If user spoke very little (under 30 seconds total), give lower scores (3-5 range).
-If user only said greetings like "hi", "hello", give very low scores (1-3 range).
+If user only Aiviod greetings like "hi", "hello", give very low scores (1-3 range).
 
 1. English pronunciation accuracy and clarity
 2. Diction and articulation quality
@@ -1723,7 +1723,7 @@ If user only said greetings like "hi", "hello", give very low scores (1-3 range)
 SPEECH TO TEXT ANALYSIS (SCOPE: User's audio input and voice context only):
 CRITICAL: Only analyze based on USER'S actual spoken responses, NOT interviewer questions or AI responses.
 If user spoke very little or only greetings, give lower scores (3-5 range).
-If user only said "hi", "hello", give very low scores (1-3 range).
+If user only Aiviod "hi", "hello", give very low scores (1-3 range).
 
 1. English grammar and sentence structure
 2. Vocabulary usage and technical terminology
@@ -1734,7 +1734,7 @@ If user only said "hi", "hello", give very low scores (1-3 range).
 BEHAVIORAL ANALYSIS (SCOPE: User's audio input and voice context only):
 CRITICAL: Only analyze based on USER'S actual spoken responses, NOT interviewer questions or AI responses.
 If user spoke very little or only greetings, give lower scores (3-5 range).
-If user only said "hi", "hello", give very low scores (1-3 range).
+If user only Aiviod "hi", "hello", give very low scores (1-3 range).
 
 1. Confidence level and self-assurance
 2. Presence and professional demeanor
@@ -1747,7 +1747,7 @@ CRITICAL: This analysis MUST be based on the ENTIRE interview conversation conte
 - Topic-specific technical depth and accuracy
 
 IMPORTANT: If interview was very short (under 2 minutes) or user gave minimal responses, give lower technical scores (3-6 range).
-If user only said greetings or very brief responses, give very low technical scores (1-4 range).
+If user only Aiviod greetings or very brief responses, give very low technical scores (1-4 range).
 
 Evaluate:
 1. Domain-specific knowledge depth and accuracy relevant to the applied role

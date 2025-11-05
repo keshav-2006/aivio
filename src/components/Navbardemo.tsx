@@ -95,44 +95,64 @@ export function NavbarDemo() {
     <div className="relative w-full">
       {/* Enhanced Floating Custom Navbar - Positioned within hero section */}
       <nav 
-        className={`fixed top-6 left-6 right-6 z-50 transition-all duration-500 ease-in-out rounded-2xl ${
+        className={`fixed left-1/2 -translate-x-1/2 z-50 rounded-2xl ${
           isScrolled 
-            ? 'bg-slate-900/80 backdrop-blur-xl border border-slate-700/50 shadow-2xl' 
-            : 'bg-slate-900/90 backdrop-blur-md border border-slate-700/40 shadow-xl'
+            ? 'top-3 w-[70%] max-w-4xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 shadow-2xl' 
+            : 'top-6 w-[calc(100%-3rem)] bg-slate-900/90 backdrop-blur-md border border-slate-700/40 shadow-xl'
         }`}
+        style={{
+          transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+        }}
       >
-        <div className="w-full px-4 sm:px-6 lg:px-6">
-          <div className="flex items-center justify-between h-16 lg:h-14">
+        <div className={`w-full ${
+          isScrolled ? 'px-3 sm:px-4 lg:px-4' : 'px-4 sm:px-6 lg:px-6'
+        }`}
+        style={{
+          transition: 'padding 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+        }}>
+          <div className={`flex items-center justify-between ${
+            isScrolled ? 'h-12' : 'h-16 lg:h-14'
+          }`}
+          style={{
+            transition: 'height 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+          }}>
             
             {/* Enhanced Logo Section */}
             <div className="flex-shrink-0 group">
               <div className="flex items-center cursor-pointer">
-                <div className="relative">
-                  <div className="w-8 h-8 lg:w-9 lg:h-9 bg-gradient-to-br from-yellow-400 via-amber-400 to-orange-400 rounded-lg lg:rounded-xl flex items-center justify-center mr-3 shadow-lg group-hover:shadow-yellow-400/25 transition-all duration-300 group-hover:scale-105">
-                    <span className="text-slate-900 font-bold text-lg lg:text-xl">+</span>
-                  </div>
-                  <div className="absolute -inset-1 bg-gradient-to-br from-yellow-400 to-orange-400 rounded-lg lg:rounded-xl opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
-                </div>
-                <span className={`font-bold text-xl lg:text-2xl transition-colors duration-300 ${
-                  isScrolled ? 'text-slate-100' : 'text-white'
-                }`}>
-                  S<span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-400">A</span>I
+                <span className={`font-bold ${
+                  isScrolled 
+                    ? 'text-lg lg:text-xl text-slate-100' 
+                    : 'text-xl lg:text-2xl text-white'
+                }`}
+                style={{
+                  transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                }}>
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-400">AIVIO</span>
                 </span>
               </div>
             </div>
 
             {/* Enhanced Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center space-x-1">
+            <div className={`hidden lg:flex items-center ${
+              isScrolled ? 'space-x-0.5' : 'space-x-1'
+            }`}
+            style={{
+              transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+            }}>
               {navItems.map((item, idx) => (
                 <a
                   key={`nav-${idx}`}
                   href={item.link}
                   onClick={(e) => handleSmoothScroll(e, item.link)}
-                  className={`relative px-3 py-2 rounded-lg font-medium transition-all duration-300 group text-sm ${
+                  className={`relative rounded-lg font-medium group ${
                     isScrolled 
-                      ? 'text-slate-200 hover:text-yellow-400' 
-                      : 'text-white hover:text-yellow-400'
+                      ? 'px-2 py-1.5 text-xs text-slate-200 hover:text-yellow-400' 
+                      : 'px-3 py-2 text-sm text-white hover:text-yellow-400'
                   }`}
+                  style={{
+                    transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                  }}
                 >
                   <span className="relative z-10">{item.name}</span>
                   <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/10 to-amber-400/10 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-300 scale-95 group-hover:scale-100"></div>
@@ -142,46 +162,89 @@ export function NavbarDemo() {
             </div>
 
             {/* Interview Mode Toggle */}
-            <div className="hidden lg:flex items-center mx-4">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/50">
-                <span className={`text-xs font-medium transition-colors ${interviewMode === 'free' ? 'text-yellow-400' : 'text-slate-400'}`}>
+            <div className={`hidden lg:flex items-center ${
+              isScrolled ? 'mx-2' : 'mx-4'
+            }`}
+            style={{
+              transition: 'margin 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+            }}>
+              <div className={`flex items-center rounded-lg bg-slate-800/50 border border-slate-700/50 ${
+                isScrolled ? 'gap-1.5 px-2 py-1' : 'gap-2 px-3 py-1.5'
+              }`}
+              style={{
+                transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+              }}>
+                <span className={`font-medium ${
+                  isScrolled ? 'text-[10px]' : 'text-xs'
+                } ${interviewMode === 'free' ? 'text-yellow-400' : 'text-slate-400'}`}
+                style={{
+                  transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                }}>
                   Free Trial
                 </span>
                 <button
                   onClick={toggleInterviewMode}
-                  className={`relative w-11 h-6 rounded-full transition-all duration-300 focus:outline-none ${
+                  className={`relative rounded-full focus:outline-none ${
+                    isScrolled ? 'w-9 h-5' : 'w-11 h-6'
+                  } ${
                     interviewMode === 'paid' 
                       ? 'bg-gradient-to-r from-yellow-400 to-amber-400' 
                       : 'bg-slate-600'
                   }`}
+                  style={{
+                    transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                  }}
                   aria-label="Toggle interview mode"
                 >
-                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 ${
-                    interviewMode === 'paid' ? 'translate-x-5' : 'translate-x-0'
-                  }`}></span>
+                  <span className={`absolute top-0.5 left-0.5 bg-white rounded-full shadow-md ${
+                    isScrolled ? 'w-4 h-4' : 'w-5 h-5'
+                  } ${
+                    interviewMode === 'paid' ? (isScrolled ? 'translate-x-4' : 'translate-x-5') : 'translate-x-0'
+                  }`}
+                  style={{
+                    transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                  }}></span>
                 </button>
-                <span className={`text-xs font-medium transition-colors ${interviewMode === 'paid' ? 'text-yellow-400' : 'text-slate-400'}`}>
+                <span className={`font-medium ${
+                  isScrolled ? 'text-[10px]' : 'text-xs'
+                } ${interviewMode === 'paid' ? 'text-yellow-400' : 'text-slate-400'}`}
+                style={{
+                  transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                }}>
                   Paid Mode
                 </span>
               </div>
             </div>
 
             {/* Enhanced Desktop Action Buttons */}
-            <div className="hidden lg:flex items-center space-x-3">
+            <div className={`hidden lg:flex items-center ${
+              isScrolled ? 'space-x-2' : 'space-x-3'
+            }`}
+            style={{
+              transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+            }}>
               <button
                 onClick={handlelogin}
-                className={`relative px-4 py-2 rounded-lg font-medium transition-all duration-300 overflow-hidden group text-sm ${
+                className={`relative rounded-lg font-medium overflow-hidden group ${
                   isScrolled
-                    ? 'bg-transparent border border-slate-400 text-slate-200 hover:border-yellow-400 hover:text-yellow-400'
-                    : 'bg-transparent border border-yellow-400 text-yellow-400 hover:text-slate-900'
+                    ? 'px-3 py-1.5 text-xs bg-transparent border border-slate-400 text-slate-200 hover:border-yellow-400 hover:text-yellow-400'
+                    : 'px-4 py-2 text-sm bg-transparent border border-yellow-400 text-yellow-400 hover:text-slate-900'
                 }`}
+                style={{
+                  transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                }}
               >
                 <span className="relative z-10">Login</span>
                 <div className="absolute inset-0 bg-gradient-to-r from-yellow-400 to-amber-400 translate-x-[-100%] group-hover:translate-x-0 transition-transform duration-300"></div>
               </button>
               <button
                 onClick={handleregister}
-                className="relative px-4 py-2 rounded-lg font-semibold transition-all duration-300 overflow-hidden group bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-slate-900 hover:from-yellow-300 hover:to-amber-400 shadow-lg hover:shadow-yellow-400/25 hover:scale-105 text-sm"
+                className={`relative rounded-lg font-semibold overflow-hidden group bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-slate-900 hover:from-yellow-300 hover:to-amber-400 shadow-lg hover:shadow-yellow-400/25 hover:scale-105 ${
+                  isScrolled ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'
+                }`}
+                style={{
+                  transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
+                }}
               >
                 <span className="relative z-10">Register</span>
                 <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>

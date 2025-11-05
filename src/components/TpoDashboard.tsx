@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bell, Send, Trash2, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "next/navigation";
+import { authStorage } from "@/lib/authStorage";
 
 interface Announcement {
   _id: string;
@@ -37,7 +38,7 @@ const TPODashboard = () => {
   const fetchAnnouncements = async () => {
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const res = await fetch("https://node.skillara.asia/api/tpo/announcements", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/announcements`, {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -62,7 +63,7 @@ const TPODashboard = () => {
 
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const res = await fetch("https://node.skillara.asia/api/tpo/announcements", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/announcements`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -95,7 +96,9 @@ const TPODashboard = () => {
 
   // 🔒 Logout
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    // Clear all auth data from both localStorage and sessionStorage
+    authStorage.clearAuth();
+    // Redirect to login page
     router.push("/login");
   };
 
@@ -109,7 +112,7 @@ const TPODashboard = () => {
 
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const res = await fetch(`https://node.skillara.asia/api/tpo/announcements/${toDelete}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/announcements/${toDelete}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,

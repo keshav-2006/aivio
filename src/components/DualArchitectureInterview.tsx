@@ -55,7 +55,7 @@ const DualArchitectureInterview: React.FC<DualArchitectureInterviewProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
-  const [isAiVolumeEnabled, setIsAiVolumeEnabled] = useState(true);
+  const [iAivioVolumeEnabled, setIAivioVolumeEnabled] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration] = useState(30 * 60); // 30 minutes
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([]);
@@ -381,9 +381,9 @@ const DualArchitectureInterview: React.FC<DualArchitectureInterviewProps> = ({
 
   // Toggle AI volume
   const toggleAiVolume = useCallback(() => {
-    setIsAiVolumeEnabled(!isAiVolumeEnabled);
-    console.log(`🔊 [DUAL] AI volume ${!isAiVolumeEnabled ? 'enabled' : 'disabled'}`);
-  }, [isAiVolumeEnabled]);
+    setIAivioVolumeEnabled(!iAivioVolumeEnabled);
+    console.log(`🔊 [DUAL] AI volume ${!iAivioVolumeEnabled ? 'enabled' : 'disabled'}`);
+  }, [iAivioVolumeEnabled]);
 
   // Format time
   const formatTime = (seconds: number) => {
@@ -600,11 +600,11 @@ const DualArchitectureInterview: React.FC<DualArchitectureInterviewProps> = ({
 
               <Button
                 onClick={toggleAiVolume}
-                variant={!isAiVolumeEnabled ? "destructive" : "outline"}
+                variant={!iAivioVolumeEnabled ? "destructive" : "outline"}
                 size="lg"
                 className="flex items-center space-x-2"
               >
-                {!isAiVolumeEnabled ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                {!iAivioVolumeEnabled ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                 <span>AI Volume</span>
               </Button>
             </div>

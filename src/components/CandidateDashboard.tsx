@@ -298,6 +298,8 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { apiService } from '@/services/apiService'
+import { authStorage } from '@/lib/authStorage'
 import {
     Edit,
     CheckCircle,
@@ -344,6 +346,21 @@ interface Interview {
     time: string
 }
 
+interface UserProfile {
+    name?: string;
+    email?: string;
+    phone?: string;
+    location?: string;
+    education?: string;
+    degree?: string;
+    branch?: string;
+    graduationYear?: string;
+    cgpa?: string;
+    college?: string;
+    username?: string;
+    role?: string;
+}
+
 const AIDashboard = () => {
     const [showReportModal, setShowReportModal] = useState(false);
     const [interviewId, setInterviewId] = useState('');
@@ -351,13 +368,50 @@ const AIDashboard = () => {
     const [tpoJobs, setTpoJobs] = useState<TPOAnnouncement[]>([]);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState('dashboard');
+    const [userProfile, setUserProfile] = useState<UserProfile>({});
+    const [loadingProfile, setLoadingProfile] = useState(true);
     const router = useRouter();
+
+    // Fetch user profile data
+    useEffect(() => {
+        const fetchUserProfile = async () => {
+            try {
+                setLoadingProfile(true);
+                console.log('🔍 Fetching user profile...');
+                
+                const response = await apiService.getUserProfile();
+                
+                if (response.success && response.data) {
+                    console.log('✅ User profile fetched:', response.data);
+                    setUserProfile(response.data);
+                    
+                    // Also save email to localStorage for other components
+                    if (response.data.email) {
+                        localStorage.setItem('email', response.data.email);
+                    }
+                } else {
+                    console.error('❌ Failed to fetch user profile:', response.error);
+                }
+            } catch (error) {
+                console.error('❌ Error fetching user profile:', error);
+            } finally {
+                setLoadingProfile(false);
+            }
+        };
+
+        fetchUserProfile();
+    }, []);
 
     useEffect(() => {
         const fetchTPOJobs = async () => {
             try {
-                const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2ODljOGI0NTIwYjBhOTMwN2IyMTNiODIiLCJlbWFpbCI6InNvdXJhdm1pdHJhLm1haWxAZ21haWwuY29tIiwidXNlcm5hbWUiOiJzbV9pMnBsIiwicm9sZSI6ImNhbmRpZGF0ZSIsImNvbGxlZ2VOYW1lIjpudWxsLCJpYXQiOjE3NTYzMTU3OTIsImV4cCI6MTc1NjkyMDU5Mn0.MjiT44csT13IJEO1KvJJdQ8L8z0yorAlnASk6W-PmJw";
-                const res = await fetch("http://localhost:8000/api/tpo/student/announcements", {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    console.warn('⚠️ No token found for TPO jobs');
+                    return;
+                }
+                
+                const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/student/announcements`, {
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`,
@@ -375,6 +429,9 @@ const AIDashboard = () => {
     }, []);
 
     const handleLogout = () => {
+        // Clear all auth data from both localStorage and sessionStorage
+        authStorage.clearAuth();
+        // Redirect to login page
         router.push('/login');
     }
 
@@ -396,7 +453,7 @@ const AIDashboard = () => {
             name: 'ATS Resume Builder',
             icon: FileText,
             description: 'Optimized resume for ATS systems',
-            lastUsed: '3 days ago',
+            // lastUsed: '3 days ago',
             status: 'Active',
             color: 'from-blue-500 to-blue-600',
             href: '/atscv',
@@ -405,7 +462,7 @@ const AIDashboard = () => {
             name: 'Content Generation',
             icon: MessageSquare,
             description: 'AI-powered cover letters & emails',
-            lastUsed: '1 week ago',
+            // lastUsed: '1 week ago',
             status: 'Active',
             color: 'from-green-500 to-green-600',
             href: '/content-generation',
@@ -414,7 +471,7 @@ const AIDashboard = () => {
             name: 'AI Interview Practice',
             icon: Brain,
             description: 'Mock interviews with AI feedback',
-            lastUsed: '2 days ago',
+            // lastUsed: '2 days ago',
             status: 'Active',
             color: 'from-purple-500 to-purple-600',
             href: '/welcome',
@@ -423,7 +480,7 @@ const AIDashboard = () => {
             name: 'Interview Analytics',
             icon: BarChart3,
             description: 'Performance tracking & insights',
-            lastUsed: '5 days ago',
+            // lastUsed: '5 days ago',
             status: 'Active',
             color: 'from-orange-500 to-orange-600',
             href: '/reports',
@@ -444,7 +501,7 @@ const AIDashboard = () => {
                             <div className="relative">
                                 <div className="w-32 h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
                                     <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
-                                        SJ
+                                        {loadingProfile ? '...' : (userProfile.name?.substring(0, 2).toUpperCase() || userProfile.username?.substring(0, 2).toUpperCase() || 'U')}
                                     </div>
                                 </div>
                                 <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
@@ -454,55 +511,93 @@ const AIDashboard = () => {
 
                             {/* Profile Info */}
                             <div className="flex-1 text-center md:text-left">
-                                <h1 className="text-3xl font-bold text-orange-900 mb-2">Candidate</h1>
-                                <p className="text-xl text-orange-800 mb-4 flex items-center justify-center md:justify-start gap-2">
-                                    <GraduationCap className="w-5 h-5" />
-                                    B.Tech, Computer Science 
-                                </p>
+                                {loadingProfile ? (
+                                    <div className="animate-pulse">
+                                        <div className="h-8 bg-orange-200 rounded w-48 mb-2"></div>
+                                        <div className="h-6 bg-orange-200 rounded w-64 mb-4"></div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <h1 className="text-3xl font-bold text-orange-900 mb-2">
+                                            {userProfile.name || userProfile.username || 'Candidate'}
+                                        </h1>
+                                        <p className="text-xl text-orange-800 mb-4 flex items-center justify-center md:justify-start gap-2">
+                                            <GraduationCap className="w-5 h-5" />
+                                            {userProfile.degree && userProfile.branch 
+                                                ? `${userProfile.degree}, ${userProfile.branch}`
+                                                : userProfile.education || 'Education details not available'
+                                            }
+                                        </p>
+                                    </>
+                                )}
                                 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                                    <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
-                                        <Mail className="w-4 h-4" />
-                                        <span className="text-sm"></span>
-                                    </div>
-                                    <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
-                                        <Phone className="w-4 h-4" />
-                                        <span className="text-sm">+91 98765 43210</span>
-                                    </div>
-                                    <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
-                                        <MapPin className="w-4 h-4" />
-                                        <span className="text-sm">Mumbai</span>
-                                    </div>
+                                    {loadingProfile ? (
+                                        <>
+                                            <div className="h-4 bg-orange-200 rounded animate-pulse"></div>
+                                            <div className="h-4 bg-orange-200 rounded animate-pulse"></div>
+                                            <div className="h-4 bg-orange-200 rounded animate-pulse"></div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                                <Mail className="w-4 h-4" />
+                                                <span className="text-sm">{userProfile.email || 'Not provided'}</span>
+                                            </div>
+                                            <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                                <Phone className="w-4 h-4" />
+                                                <span className="text-sm">{userProfile.phone || 'Not provided'}</span>
+                                            </div>
+                                            <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                                <MapPin className="w-4 h-4" />
+                                                <span className="text-sm">{userProfile.location || userProfile.college || 'Not provided'}</span>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
 
                                 {/* Quick Stats */}
                                 <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                                    <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-3 py-1">
-                                        <Trophy className="w-4 h-4 mr-1" />
-                                        CGPA: 8.7
-                                    </Badge>
-                                    <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-3 py-1">
-                                        <Calendar className="w-4 h-4 mr-1" />
-                                        2025 Graduate
-                                    </Badge>
-                                    <Badge variant="secondary" className="bg-green-100/60 text-green-800 px-3 py-1">
-                                        <Shield className="w-4 h-4 mr-1" />
-                                        Verified Profile
-                                    </Badge>
+                                    {loadingProfile ? (
+                                        <>
+                                            <div className="h-8 w-24 bg-orange-200 rounded animate-pulse"></div>
+                                            <div className="h-8 w-32 bg-blue-200 rounded animate-pulse"></div>
+                                            <div className="h-8 w-28 bg-green-200 rounded animate-pulse"></div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            {userProfile.cgpa && (
+                                                <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-3 py-1">
+                                                    <Trophy className="w-4 h-4 mr-1" />
+                                                    CGPA: {userProfile.cgpa}
+                                                </Badge>
+                                            )}
+                                            {userProfile.graduationYear && (
+                                                <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-3 py-1">
+                                                    <Calendar className="w-4 h-4 mr-1" />
+                                                    {userProfile.graduationYear} Graduate
+                                                </Badge>
+                                            )}
+                                            <Badge variant="secondary" className="bg-green-100/60 text-green-800 px-3 py-1">
+                                                <Shield className="w-4 h-4 mr-1" />
+                                                {userProfile.role === 'candidate' ? 'Verified Candidate' : 'Verified Profile'}
+                                            </Badge>
+                                        </>
+                                    )}
                                 </div>
                             </div>
 
                             {/* Action Buttons */}
-                            <div className="flex flex-col gap-3">
+                            {/* <div className="flex flex-col gap-3">
                                 <Button className="bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">
                                     <Edit className="w-4 h-4 mr-2" />
                                     Edit Profile
                                 </Button>
                                 <Button variant="outline" className="border-orange-300 text-orange-700 hover:bg-orange-50/50">
-                                    {/* <Download className="w-4 h-4 mr-2" /> */}
+                                    
                                     Download CV
                                 </Button>
-                            </div>
+                            </div> */}
                         </div>
                     </CardContent>
                 </div>
@@ -544,7 +639,7 @@ const AIDashboard = () => {
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent>
+                {/* <CardContent>
                     <div className="space-y-4">
                         <div className="flex items-center gap-4 p-4 bg-white/40 rounded-lg border border-white/50">
                             <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
@@ -585,7 +680,7 @@ const AIDashboard = () => {
                             </Badge>
                         </div>
                     </div>
-                </CardContent>
+                </CardContent> */}
             </Card>
         </div>
     )
@@ -627,10 +722,10 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
                         <p className="text-orange-700 text-sm mb-3 leading-relaxed">
                             {services[activeTab].description}
                         </p>
-                        <div className="flex items-center gap-2 text-xs text-orange-600">
+                        {/* <div className="flex items-center gap-2 text-xs text-orange-600">
                             <Clock className="w-3 h-3" />
                             <span>Last used: {services[activeTab].lastUsed}</span>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
             </div>
@@ -847,7 +942,7 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
                                   const token = localStorage.getItem("token");
                                   if (!token) throw new Error("No authorization token found");
                               
-                                  const reportUrl = `https://node.skillara.asia/api/users/reports/${interviewId}/download`;
+                                  const reportUrl = `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/users/reports/${interviewId}/download`;
                               
                                   // Fetch PDF from backend with Authorization header
                                   const response = await fetch(reportUrl, {

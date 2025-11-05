@@ -30,7 +30,7 @@ const addTranscript = useCallback((speaker: "user" | "ai", text: string) => {
 2. Backend updated with conversation history
 3. **WebRTC connection DISCONNECTED and RECONNECTED** every 2 seconds
 4. **Context memory LOST** because it's a new session
-5. AI forgets everything said before
+5. AI forgets everything Aiviod before
 
 ## ✅ **The Solution (IMPLEMENTED)**
 
@@ -59,7 +59,7 @@ const addTranscript = useCallback((speaker: "user" | "ai", text: string) => {
 1. **GPT-4o mini Realtime** maintains context automatically
 2. **No manual history injection** needed
 3. **Natural conversation flow** like a real phone call
-4. **AI remembers everything** said during the session
+4. **AI remembers everything** Aiviod during the session
 
 ### **Backend Conversation Storage**
 1. **Conversation history stored** for persistence/analytics
@@ -118,7 +118,7 @@ export function createWebRTCService(): WebRTCService {
 - **GPT-4o mini Realtime** handles context automatically
 - **No manual history injection** needed
 - **Natural conversation flow** maintained
-- **AI remembers everything** said during session
+- **AI remembers everything** Aiviod during session
 
 ### ✅ **Proper Session Management**
 - **Singleton pattern** prevents multiple instances
@@ -159,7 +159,7 @@ The implementation now ensures:
 ## 🎉 **Result**
 
 The interview system now provides a **true real-time speech-to-speech experience** where:
-- The AI remembers everything said during the interview
+- The AI remembers everything Aiviod during the interview
 - Users can reference previous answers naturally
 - The conversation flows like a real human interview
 - No artificial pauses or context loss

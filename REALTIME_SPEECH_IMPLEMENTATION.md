@@ -231,7 +231,7 @@ console.log('WebRTC Debug Mode Enabled');
 
 ## Conclusion
 
-This implementation provides a **true real-time speech-to-speech interview experience** with full context memory, making it feel like a natural conversation with a human interviewer. The AI remembers everything said during the interview and can reference previous answers, ask follow-up questions, and maintain a natural conversation flow throughout the entire session.
+This implementation provides a **true real-time speech-to-speech interview experience** with full context memory, making it feel like a natural conversation with a human interviewer. The AI remembers everything Aiviod during the interview and can reference previous answers, ask follow-up questions, and maintain a natural conversation flow throughout the entire session.
 
 The system works seamlessly for both Domain-based and Profile-based interviews, providing personalized and contextual interview experiences that adapt to each candidate's responses and background.
 

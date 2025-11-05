@@ -62,7 +62,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
     try {
       console.log('🧪 Testing ZegoCloud signature...');
       
-      const response = await fetch('http://localhost:3001/api/zego/test-signature');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/test-signature`);
       const data = await response.json();
       
       console.log('✅ Signature test result:', data);
@@ -80,7 +80,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
     try {
       console.log('🔑 Generating token...');
       
-      const response = await fetch('http://localhost:3001/api/zego/token', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomId, userId, userName })
@@ -102,7 +102,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
     try {
       console.log('👥 Testing Digital Humans API...');
       
-      const response = await fetch('http://localhost:3001/api/zego/digital-humans');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/digital-humans`);
       const data = await response.json();
       
       console.log('✅ Digital Humans test result:', data);
@@ -127,7 +127,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
       
       const digitalHumans = results.digitalHumans.data;
       const detailsPromises = digitalHumans.map(async (human: any) => {
-        const response = await fetch(`http://localhost:3001/api/zego/digital-human/${human.DigitalHumanId}`);
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/digital-human/${human.DigitalHumanId}`);
         const detailData = await response.json();
         return {
           id: human.DigitalHumanId,
@@ -158,7 +158,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
     try {
       console.log('🔍 Fetching details for digital human:', digitalHumanId);
       
-      const response = await fetch(`http://localhost:3001/api/zego/digital-human/${digitalHumanId}`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/digital-human/${digitalHumanId}`);
       const detailData = await response.json();
       const singleDetail = [{
         id: digitalHumanId,
@@ -181,7 +181,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
     try {
       console.log('🎵 Testing Timbres API...');
       
-      const response = await fetch('http://localhost:3001/api/zego/timbres');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/timbres`);
       const data = await response.json();
       
       console.log('✅ Timbres test result:', data);
@@ -210,7 +210,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
         assets: []
       };
       
-      const response = await fetch('http://localhost:3001/api/zego/create-stream-task', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/create-stream-task`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -246,7 +246,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
     try {
       console.log('📊 Getting Stream Task Status...');
       
-      const response = await fetch(`http://localhost:3001/api/zego/stream-task/${taskId}/status`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/stream-task/${taskId}/status`);
       const data = await response.json();
       
       console.log('✅ Stream Task status result:', data);
@@ -269,7 +269,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
     try {
       console.log('🛑 Stopping Stream Task...');
       
-      const response = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/stop-stream-task`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -313,7 +313,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
       // Stop all tasks in parallel
       const stopPromises = allTaskIds.map(async (id) => {
         try {
-          const response = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+          const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/stop-stream-task`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -364,7 +364,7 @@ const ZegoSignatureTest: React.FC<SignatureTestProps> = () => {
         interruptMode
       };
 
-      const response = await fetch('http://localhost:3001/api/zego/drive-by-audio', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/zego/drive-by-audio`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

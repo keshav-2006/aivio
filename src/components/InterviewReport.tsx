@@ -41,49 +41,49 @@ const InterviewReport = () => {
       title: "Communication and Language Proficiency",
       icon: MessageSquare,
       skills: [
-        { name: "English Vocabulary", score: 0, description: "Vocabulary assessment" },
-        { name: "English Grammar", score: 0, description: "Grammar accuracy" },
-        { name: "English Pronunciation", score: 0, description: "Pronunciation clarity" },
-        { name: "Diction", score: 0, description: "Word choice and articulation" },
-        { name: "Communication Clarity", score: 0, description: "Message clarity" }
+        { name: "English Vocabulary", score: 0, description: "Vocabulary assessment: Knowledge and understanding of English words and their meanings." },
+        { name: "English Grammar", score: 0, description: "Grammar accuracy: Knowledge and understanding of English grammar and sentence structure." },
+        { name: "English Pronunciation", score: 0, description: "Pronunciation clarity: Knowledge and understanding of English pronunciation and intonation." },
+        { name: "Diction", score: 0, description: "Word choice and articulation: Knowledge and understanding of English diction and articulation." },
+        { name: "Communication Clarity", score: 0, description: "Message clarity: Knowledge and understanding of English communication and clarity." }
       ]
     },
     {
       title: "Vocal Performance",
       icon: Mic,
       skills: [
-        { name: "Voice Intonation", score: 0, description: "Tone variation" },
-        { name: "Tone", score: 0, description: "Voice quality" },
-        { name: "Pitch", score: 0, description: "Pitch control" },
-        { name: "Rhythm", score: 0, description: "Speech rhythm" }
+        { name: "Voice Intonation", score: 0, description: "Tone variation: Rise and fall of pitch in speech that conveys emotion, meaning or emphasis." },
+        { name: "Tone", score: 0, description: "Voice quality: Attitude or emotion expressed through their voice or choice of words." },
+        { name: "Pitch", score: 0, description: "Pitch control: Highness or lowness of a speaker’s voice. Consistent and varied pitch makes speech sound more expressive." },
+        { name: "Rhythm", score: 0, description: "Speech rhythm: Pattern of stressed and unstressed sounds that gives speech its flow and pace." }
       ]
     },
     {
       title: "Non-Verbal Behaviour Features",
       icon: User,
       skills: [
-        { name: "Professional Attire", score: 0, description: "Dress code adherence" },
-        { name: "Body Posture", score: 0, description: "Posture quality" },
-        { name: "Eye Contact", score: 0, description: "Eye contact maintenance" },
-        { name: "Confidence and Presence", score: 0, description: "Overall presence" }
+        { name: "Professional Attire", score: 0, description: "Dress code adherence: Reflects a polished and respectful appearance in the workplace." },
+        { name: "Body Posture", score: 0, description: "Posture quality: The way a person positions and holds their body while standing or sitting." },
+        { name: "Eye Contact", score: 0, description: "Eye contact maintenance: The act of looking directly into someone’s eyes to convey attention, confidence, and engagement." },
+        { name: "Confidence and Presence", score: 0, description: "Overall presence: Self-assuredness and impactful demeanor a person displays in their speech, actions, and body language." }
       ]
     },
     {
       title: "Cognitive and Composure",
       icon: Brain,
       skills: [
-        { name: "Problem Solving", score: 0, description: "Problem-solving ability" },
-        { name: "Analytical Thinking", score: 0, description: "Analytical skills" },
-        { name: "Cognitive and Composure", score: 0, description: "Composure assessment" }
+        { name: "Problem Solving", score: 0, description: "Problem-solving ability: The ability to identify, analyze, and find effective solutions to challenges or obstacles." },
+        { name: "Analytical Thinking", score: 0, description: "Analytical skills: The ability to think critically, analyze information, and draw logical conclusions." },
+        { name: "Cognitive and Composure", score: 0, description: "Composure assessment: The ability to maintain composure and control in stressful or challenging situations." }
       ]
     },
     {
       title: "Technical Analysis",
       icon: Brain,
       skills: [
-        { name: "Domain Knowledge", score: 0, description: "Technical domain expertise" },
-        { name: "Practical Application", score: 0, description: "Application of theoretical knowledge" },
-        { name: "Industry Standards", score: 0, description: "Understanding of industry practices" }
+        { name: "Domain Knowledge", score: 0, description: "Technical domain expertise: Ability to understand and apply technical knowledge in a specific domain or industry." },
+        { name: "Practical Application", score: 0, description: "Application of theoretical knowledge: The ability to apply theoretical knowledge to practical situations." },
+        { name: "Industry Standards", score: 0, description: "Understanding of industry practices: The ability to understand and apply industry practices and standards." }
       ]
     }
   ]);
@@ -739,7 +739,7 @@ const InterviewReport = () => {
         title: `Interview Report - ${candidateData.name}`,
         subject: 'Interview Performance Analysis',
         author: 'AI Interview Assessment System',
-        creator: 'Smart AI Interview Platform'
+        creator: 'Aivio Platform'
       });
   
       // Color scheme
@@ -766,7 +766,7 @@ const InterviewReport = () => {
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(16);
         doc.setFont("helvetica", "bold");
-        doc.text("Smart AI Interview [S.A.I.]", margin, 17);
+        doc.text("Aivio", margin, 17);
         
         doc.setFontSize(12);
         doc.text("Interview Assessment Report", margin, 25);
@@ -785,7 +785,7 @@ const InterviewReport = () => {
         
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(8);
-        doc.text(`Generated by Smart AI Interview [S.A.I.] Platform`, pageWidth / 2, 279, { align: 'center' });
+        doc.text(`Generated by Aivio Platform`, pageWidth / 2, 279, { align: 'center' });
         doc.text(`Page ${pageNum}`, pageWidth - margin, 279, { align: 'right' });
         const now = new Date();
         const dateStr = now.toLocaleDateString('en-US');
@@ -853,17 +853,28 @@ const InterviewReport = () => {
          doc.text(score.toFixed(1), x, y + 0.5, { align: 'center' }); // Adjusted vertical position
       };
   
+        // Helper: Decode HTML entities
+        const decodeHTMLEntities = (text: string): string => {
+          const textarea = document.createElement('textarea');
+          textarea.innerHTML = text;
+          return textarea.value;
+        };
+
         // Helper: Draw skill badge (responsive)
         const drawSkillBadge = (x: number, y: number, width: number, 
                                skillName: string, score: number, description: string) => {
+          // Decode HTML entities in skill name and description
+          const cleanSkillName = decodeHTMLEntities(skillName);
+          const cleanDescription = decodeHTMLEntities(description);
+          
           // Calculate dynamic height based on content with better spacing
           doc.setFontSize(7);
           doc.setFont("helvetica", "bold");
-          const skillNameLines = doc.splitTextToSize(skillName, width - 35); // More space for badge
+          const skillNameLines = doc.splitTextToSize(cleanSkillName, width - 35); // More space for badge
           
           doc.setFontSize(7);
           doc.setFont("helvetica", "normal");
-          const descLines = doc.splitTextToSize(description, width - 35); // More space for badge
+          const descLines = doc.splitTextToSize(cleanDescription, width - 35); // More space for badge
           
           // Calculate height with better spacing: badge(6) + padding(3) + skillName + gap(2) + description + gap(3) + stars(8) + padding(4)
           const skillNameHeight = skillNameLines.length * 3.5;
@@ -904,11 +915,11 @@ const InterviewReport = () => {
           doc.text(descLines, x + 25, y + 9 + skillNameHeight + 2); // Added gap
           
           // Star rating at bottom with proper spacing
-          const stars = Math.round((score / 10) * 5);
-          doc.setTextColor(yellowDark[0], yellowDark[1], yellowDark[2]);
-          doc.setFontSize(8);
-          const starText = '★'.repeat(stars) + '☆'.repeat(5 - stars);
-          doc.text(starText, x + 25, y + height - 4); // Better bottom spacing
+          // const stars = Math.round((score / 10) * 5);
+          // doc.setTextColor(yellowDark[0], yellowDark[1], yellowDark[2]);
+          // doc.setFontSize(8);
+          // const starText = '★'.repeat(stars) + '☆'.repeat(5 - stars);
+          // doc.text(starText, x + 25, y + height - 4); // Better bottom spacing
           
           return height; // Return calculated height for spacing
         };
@@ -977,7 +988,8 @@ const InterviewReport = () => {
       if (topStrengths.length > 0) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         topStrengths.forEach((strength: any, idx: number) => {
-          const bulletText = `• ${strength.name}`;
+          const cleanStrengthName = decodeHTMLEntities(strength.name);
+          const bulletText = `• ${cleanStrengthName}`;
           const lines = doc.splitTextToSize(bulletText, colWidth - 6);
           doc.text(lines, col2X + 3, yPos + 13 + (idx * 6.5));
         });
@@ -1006,7 +1018,8 @@ const InterviewReport = () => {
       if (topImprovements.length > 0) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         topImprovements.forEach((area: any, idx: number) => {
-          const bulletText = `• ${area.name}`;
+          const cleanAreaName = decodeHTMLEntities(area.name);
+          const bulletText = `• ${cleanAreaName}`;
           const lines = doc.splitTextToSize(bulletText, colWidth - 6);
           doc.text(lines, col3X + 3, yPos + 13 + (idx * 6.5));
         });
@@ -1034,7 +1047,7 @@ const InterviewReport = () => {
       doc.setFontSize(7);
         doc.setFont("helvetica", "normal");
       const perfLabel = candidateData.overallScore >= 7 ? "Excellent" : 
-                       candidateData.overallScore >= 4 ? "Good" : "Needs Improvement";
+                       candidateData.overallScore >= 4 ? "Average" : "Needs Improvement";
       doc.text(perfLabel, margin + perfWidth / 2, yPos + 40, { align: 'center' }); // Moved down
   
       // Performance Metrics (right side)
@@ -1077,7 +1090,7 @@ const InterviewReport = () => {
          
          // Value
          const value = metric.score >= 7 ? "Excellent" : 
-                      metric.score >= 4 ? "Good" : "Needs Work";
+                      metric.score >= 4 ? "Average" : "Needs Work";
          doc.setFont("helvetica", "bold");
          doc.setTextColor(yellowDark[0], yellowDark[1], yellowDark[2]);
          doc.text(value, metricsX + 48, metricY);
@@ -1230,7 +1243,8 @@ const InterviewReport = () => {
            
            // Technical Summary Card (left)
           if (hasSummary) {
-            const summaryLines = doc.splitTextToSize(techAny.technical_skills.technical_summary, cardWidth - 10);
+            const cleanSummary = decodeHTMLEntities(techAny.technical_skills.technical_summary);
+            const summaryLines = doc.splitTextToSize(cleanSummary, cardWidth - 10);
              const summaryHeight = Math.max(25, 6 + (summaryLines.length * 4) + 5); // Dynamic height based on content
              
              doc.setFillColor(255, 248, 220);
@@ -1258,7 +1272,8 @@ const InterviewReport = () => {
              // Calculate dynamic height based on findings content
              let findingsHeight = 6; // Header height
             techAny.technical_skills.key_findings.forEach((finding: string) => {
-               const bulletText = `• ${finding}`;
+               const cleanFinding = decodeHTMLEntities(finding);
+               const bulletText = `• ${cleanFinding}`;
                const lines = doc.splitTextToSize(bulletText, findingsWidth - 10);
                findingsHeight += lines.length * 4;
              });
@@ -1280,7 +1295,8 @@ const InterviewReport = () => {
             doc.setFont("helvetica", "normal");
              let findingsY = yPos + 12;
             techAny.technical_skills.key_findings.forEach((finding: string) => {
-               const bulletText = `• ${finding}`;
+               const cleanFinding = decodeHTMLEntities(finding);
+               const bulletText = `• ${cleanFinding}`;
                const lines = doc.splitTextToSize(bulletText, findingsWidth - 10);
                doc.text(lines, findingsX + 5, findingsY);
                findingsY += lines.length * 4;
@@ -1289,9 +1305,10 @@ const InterviewReport = () => {
            
            // Use the maximum height of both cards for yPos increment
           const maxHeight = Math.max(
-            hasSummary ? Math.max(25, 6 + (doc.splitTextToSize(techAny.technical_skills.technical_summary, cardWidth - 10).length * 4) + 5) : 0,
+            hasSummary ? Math.max(25, 6 + (doc.splitTextToSize(decodeHTMLEntities(techAny.technical_skills.technical_summary), cardWidth - 10).length * 4) + 5) : 0,
             hasFindings ? Math.max(25, 6 + techAny.technical_skills.key_findings.reduce((total: number, finding: string) => {
-               const lines = doc.splitTextToSize(`• ${finding}`, cardWidth - 10);
+               const cleanFinding = decodeHTMLEntities(finding);
+               const lines = doc.splitTextToSize(`• ${cleanFinding}`, cardWidth - 10);
                return total + lines.length * 4;
              }, 0) + 5) : 0
            );
@@ -1323,7 +1340,8 @@ const InterviewReport = () => {
             doc.setFontSize(7);
             doc.setFont("helvetica", "normal");
             techAny.technical_skills.technical_strengths.forEach((strength: string, index: number) => {
-              const bulletText = `• ${strength}`;
+              const cleanStrength = decodeHTMLEntities(strength);
+              const bulletText = `• ${cleanStrength}`;
               const lines = doc.splitTextToSize(bulletText, gridWidth - 10);
               doc.text(lines, margin + 5, yPos + 12 + (index * 4));
             });
@@ -1347,7 +1365,8 @@ const InterviewReport = () => {
             doc.setFontSize(7);
             doc.setFont("helvetica", "normal");
             techAny.technical_skills.technical_weaknesses.forEach((weakness: string, index: number) => {
-              const bulletText = `• ${weakness}`;
+              const cleanWeakness = decodeHTMLEntities(weakness);
+              const bulletText = `• ${cleanWeakness}`;
               const lines = doc.splitTextToSize(bulletText, gridWidth - 10);
               doc.text(lines, weaknessX + 5, yPos + 12 + (index * 4));
             });
@@ -1364,7 +1383,8 @@ const InterviewReport = () => {
           if (metadata.focus_areas && metadata.focus_areas.length > 0) {
             metadataHeight += 4; // "Focus Areas:" label
             metadata.focus_areas.forEach((area: string) => {
-              const bulletText = `• ${area}`;
+              const cleanArea = decodeHTMLEntities(area);
+              const bulletText = `• ${cleanArea}`;
               const lines = doc.splitTextToSize(bulletText, contentWidth - 10);
               metadataHeight += lines.length * 3.5;
             });
@@ -1373,7 +1393,8 @@ const InterviewReport = () => {
           if (metadata.evaluation_criteria && metadata.evaluation_criteria.length > 0) {
             metadataHeight += 4; // "Evaluation Criteria:" label
             metadata.evaluation_criteria.forEach((criteria: string) => {
-              const bulletText = `• ${criteria}`;
+              const cleanCriteria = decodeHTMLEntities(criteria);
+              const bulletText = `• ${cleanCriteria}`;
               const lines = doc.splitTextToSize(bulletText, contentWidth - 10);
               metadataHeight += lines.length * 3.5;
             });
@@ -1412,7 +1433,8 @@ const InterviewReport = () => {
             doc.text("Focus Areas:", margin + 5, metadataY);
             doc.setFont("helvetica", "normal");
             metadata.focus_areas.forEach((area: string, index: number) => {
-              const bulletText = `• ${area}`;
+              const cleanArea = decodeHTMLEntities(area);
+              const bulletText = `• ${cleanArea}`;
               const lines = doc.splitTextToSize(bulletText, contentWidth - 10);
               doc.text(lines, margin + 5, metadataY + 4 + (index * 3.5));
             });
@@ -1424,7 +1446,8 @@ const InterviewReport = () => {
             doc.text("Evaluation Criteria:", margin + 5, metadataY);
             doc.setFont("helvetica", "normal");
             metadata.evaluation_criteria.forEach((criteria: string, index: number) => {
-              const bulletText = `• ${criteria}`;
+              const cleanCriteria = decodeHTMLEntities(criteria);
+              const bulletText = `• ${cleanCriteria}`;
               const lines = doc.splitTextToSize(bulletText, contentWidth - 10);
               doc.text(lines, margin + 5, metadataY + 4 + (index * 3.5));
             });
@@ -1435,7 +1458,8 @@ const InterviewReport = () => {
             doc.setFont("helvetica", "bold");
             doc.text("Difficulty Level:", margin + 5, metadataY);
             doc.setFont("helvetica", "normal");
-            doc.text(metadata.difficulty_level, margin + 5, metadataY + 4);
+            const cleanDifficulty = decodeHTMLEntities(metadata.difficulty_level);
+            doc.text(cleanDifficulty, margin + 5, metadataY + 4);
           }
         } else {
           // Show N/A if no assessment details available

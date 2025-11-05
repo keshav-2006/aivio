@@ -159,7 +159,7 @@ const addTranscript = useCallback((speaker: "user" | "ai", text: string) => {
 - ✅ **GPT-4o mini Realtime** maintains context automatically
 - ✅ **No manual history injection** needed
 - ✅ **Natural conversation flow** like real phone call
-- ✅ **AI remembers everything** said during session
+- ✅ **AI remembers everything** Aiviod during session
 
 ### **Both Interview Types:**
 - ✅ **Domain interviews** (Networks, DBMS, OS) use single connection

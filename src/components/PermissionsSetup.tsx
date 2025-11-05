@@ -181,6 +181,14 @@ const PermissionsSetup = () => {
       return;
     }
     
+    // Check and remove Cloudinary URLs from localStorage if present
+    const cloudinaryUrls = localStorage.getItem('cloudinary_urls');
+    if (cloudinaryUrls) {
+      console.log('🧹 Removing previous Cloudinary URLs from localStorage...');
+      localStorage.removeItem('cloudinary_urls');
+      console.log('✅ Cloudinary URLs cleared from localStorage');
+    }
+    
     // Store video quality preference
     localStorage.setItem('zego_video_quality', videoQuality.toString());
     

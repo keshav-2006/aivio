@@ -22,7 +22,7 @@ const DomainInterviewSetup1 = () => {
   const [interviewMode, setInterviewMode] = useState<'free' | 'paid'>('free');
 
   // Configuration
-  const BASE_URL = "http://localhost:3001";
+  const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL;
   const AUTH_TOKEN = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
 
   // Load interview mode from localStorage

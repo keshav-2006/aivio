@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 
 const ProfileBuilder = () => {
   // Base URL for API - Update this for your backend
-  const BASE_URL = "http://localhost:8000"; // Change to your backend URL
+  const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_NODE_URL; // Change to your backend URL
   const router = useRouter();
 
   // JWT Token - In production, this would come from auth context/localStorage
@@ -108,7 +108,7 @@ const ProfileBuilder = () => {
       resumeFormData.append('linkedinUsername', formData.linkedinUsername);
       resumeFormData.append('resume', formData.resume);
 
-      const resumeResponse = await fetch('http://localhost:3001/api/profile/build', {
+      const resumeResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL}/api/profile/build`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token || ''}`

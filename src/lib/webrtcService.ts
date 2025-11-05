@@ -1045,7 +1045,7 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
       });
 
       // Call OpenAI TTS API
-      const response = await fetch('http://localhost:3001/api/tts', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/tts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1105,7 +1105,7 @@ IMPORTANT: When analyzing technical_analysis, technical_skills, and technical_an
 
       console.log('🌐 [WEBRTC] Uploading TTS audio to Cloudinary...');
 
-      const uploadResponse = await fetch('http://localhost:3001/api/upload-ai-audio', {
+      const uploadResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/upload-ai-audio`, {
         method: 'POST',
         body: formData
       });

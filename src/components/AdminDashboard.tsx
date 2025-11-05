@@ -48,7 +48,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const res = await fetch('https://node.skillara.asia/api/admin/users', {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/admin/users`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -67,7 +67,7 @@ export default function AdminDashboard() {
 
   const updateUserRole = async (userId: string, newRole: string) => {
     try {
-      const res = await fetch(`https://node.skillara.asia/api/admin/users/${userId}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/admin/users/${userId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

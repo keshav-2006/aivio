@@ -11,7 +11,7 @@ import { AudioRecorder, AudioPlayer, checkAudioSupport } from "@/lib/audioUtils"
 import { WebRTCService, createWebRTCService, getWebRTCService, resetWebRTCService } from "@/lib/webrtcService";
 import { OpenAIService, createOpenAIService } from "@/lib/openaiService";
 import { OpenAITTSService, createOpenAITTSService, isOpenAITTSSupported } from "@/lib/openaiTtsService";
-import { AIAudioService, createAIAudioService, isAIAudioServiceSupported } from "@/lib/aiAudioService";
+import { AIAudioService, createAIAudioService, iAivioAudioServiceSupported } from "@/lib/aiAudioService";
 import ZegoDigitalHuman from "@/components/ZegoDigitalHuman";
 import ZegoCloudService from "@/lib/zegoService";
 import ThreeAudioVisualizer from "@/components/ThreeAudioVisualizer";
@@ -381,7 +381,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
 
       // Initialize AI Audio Service for uploading AI responses to Cloudinary
       const interviewId = localStorage.getItem('interview_id') || `interview_${Date.now()}`;
-      if (isAIAudioServiceSupported()) {
+      if (iAivioAudioServiceSupported()) {
         aiAudioServiceRef.current = createAIAudioService(interviewId);
         await aiAudioServiceRef.current.initialize();
         console.log('✅ [AI-AUDIO] AI Audio Service initialized for Cloudinary uploads');
@@ -2348,7 +2348,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     try {
       console.log('📊 [TASK-MGMT] Getting stream task status...', selectedTaskId);
       
-      const response = await fetch(`http://localhost:3001/api/zego/stream-task/${selectedTaskId}/status`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/stream-task/${selectedTaskId}/status`);
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -2376,7 +2376,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     try {
       console.log('🛑 [TASK-MGMT] Stopping stream task...', selectedTaskId);
       
-      const response = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/stop-stream-task`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2439,7 +2439,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         responseId
       });
       
-      const response = await fetch('http://localhost:3001/api/zego/drive-by-audio', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/drive-by-audio`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -3194,7 +3194,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
         try {
           console.log('🛑 [TASK-MGMT] Stopping stream task:', taskId);
           
-          const stopResponse = await fetch('http://localhost:3001/api/zego/stop-stream-task', {
+          const stopResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/stop-stream-task`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -3282,7 +3282,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-200 via-yellow-200 to-orange-300 overflow-y-auto">
-      {/* Custom CSS for beautiful ripple effects */}
+      {/* Custom CSS for beautiful ripple effects and Digital Human video */}
       <style jsx>{`
         .bg-gradient-radial {
           background: radial-gradient(circle, var(--tw-gradient-stops));
@@ -3304,6 +3304,46 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
           50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
           100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
         }
+        
+        /* Digital Human Video - Ensure proper fit without cropping - Full height */
+        #remote-video {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          position: relative !important;
+          overflow: hidden !important;
+          width: 100% !important;
+          height: 100% !important;
+        }
+        
+        /* Target all video and canvas elements created by ZegoCloud */
+        #remote-video video,
+        #remote-video canvas,
+        #remote-video > video,
+        #remote-video > canvas,
+        #remote-video video[autoplay],
+        #remote-video canvas[autoplay] {
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: contain !important;
+          object-position: center center !important;
+          max-width: 100% !important;
+          max-height: 100% !important;
+          display: block !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          position: relative !important;
+        }
+        
+        /* Ensure any wrapper elements also respect boundaries and fill space */
+        #remote-video > * {
+          max-width: 100% !important;
+          max-height: 100% !important;
+          width: 100% !important;
+          height: 100% !important;
+          box-sizing: border-box !important;
+          overflow: hidden !important;
+        }
       `}</style>
       {/* Enhanced Header */}
       <div className="bg-gradient-to-r from-orange-500 to-yellow-500 shadow-lg border-b border-orange-300/50 sticky top-0 z-50">
@@ -3314,7 +3354,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                 <span className="text-sm sm:text-lg text-white">⭐</span>
               </div>
               <div>
-                <h1 className="text-sm sm:text-lg font-bold text-white">Smart AI Interview - Streaming</h1>
+                <h1 className="text-sm sm:text-lg font-bold text-white">Aivio - Streaming</h1>
                 <p className="text-xs text-white/80 hidden sm:block">
                   {interviewRole ? `Role: ${interviewRole}` : `Domain: ${interviewDomain}`}
                 </p>
@@ -3328,40 +3368,6 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end">
-              {/* Visualization Mode Toggle Button */}
-              <Button
-                onClick={toggleVisualizationMode}
-                variant="outline"
-                size="sm"
-                className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 hover:text-white"
-              >
-                {showWaveVisualization ? (
-                  <>
-                    <Bot className="w-4 h-4 mr-2" />
-                    <span className="hidden sm:inline">Video Avatar</span>
-                    <span className="sm:hidden">Video</span>
-                  </>
-                ) : (
-                  <>
-                    <Waves className="w-4 h-4 mr-2" />
-                    <span className="hidden sm:inline">Ripple Effect</span>
-                    <span className="sm:hidden">Ripple</span>
-                  </>
-                )}
-              </Button>
-
-              {/* Digital Human Toggle Button */}
-              <Button
-                onClick={() => setShowDigitalHuman(!showDigitalHuman)}
-                variant="outline"
-                size="sm"
-                className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 hover:text-white"
-              >
-                <Bot className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">Digital Human</span>
-                <span className="sm:hidden">Avatar</span>
-              </Button>
-
               {/* Visual Effect Toggle Button */}
               <Button
                 onClick={() => setShowVisualEffect(!showVisualEffect)}
@@ -3376,24 +3382,6 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                 <Waves className="w-4 h-4 mr-2" />
                 <span className="hidden sm:inline">3D Effect</span>
                 <span className="sm:hidden">3D</span>
-              </Button>
-
-              {/* Dual Architecture Button */}
-              <Button
-                onClick={() => {
-                  const params = new URLSearchParams();
-                  if (interviewDomain) params.set('domain', interviewDomain);
-                  if (interviewRole) params.set('role', interviewRole);
-                  if (currentInterviewId) params.set('interview_id', currentInterviewId);
-                  window.location.href = `/dual-interview?${params.toString()}`;
-                }}
-                variant="outline"
-                size="sm"
-                className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 hover:text-white"
-              >
-                <Users className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">Dual Architecture</span>
-                <span className="sm:hidden">Dual</span>
               </Button>
 
               <div className="bg-white/20 backdrop-blur-sm rounded-lg px-2 sm:px-3 py-1">
@@ -3552,6 +3540,18 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                      connectionStatus === 'error' ? 'Error' : 'Disconnected'}
                   </div>
 
+                  {/* Completion Note - Please Listen to Full Audio */}
+                  {showCompletionNote && (
+                    <div className="absolute bottom-2 right-2 left-2 bg-gradient-to-r from-yellow-400 to-orange-400 text-white p-3 rounded-lg shadow-xl border-2 border-yellow-300 z-10 animate-pulse">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
+                        <p className="font-bold text-sm sm:text-base leading-tight">
+                          📢 Please Note: Please listen to the full audio and don&apos;t stay quiet — respond with your thoughts.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Interview Ending Notice */}
                   {(isEnding) && (
                     <div className="absolute inset-0 bg-black/50 rounded-lg flex items-center justify-center">
@@ -3620,27 +3620,9 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
 
             {/* Section 3 - AI Avatar */}
             <Card className="bg-white/90 shadow-xl border-0 h-[70vh] sm:h-[72vh]">
-              <div className="bg-gradient-to-r from-orange-500 to-yellow-500 p-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
-                    <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                    <span className="hidden sm:inline">AI Avatar</span>
-                    <span className="sm:hidden">AI</span>
-                  </h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={toggleMute}
-                    className="text-white hover:bg-white/20 h-5 w-5 sm:h-6 sm:w-6 p-0"
-                  >
-                    {mediaState.aiVolume ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="p-2 sm:p-3 h-[calc(100%-36px)]">
+              <div className="h-full">
                 {/* Full Height AI Avatar */}
-                <div className="relative h-full bg-gradient-to-br from-orange-100 to-yellow-100 rounded-lg shadow-lg border-2 border-orange-200 overflow-hidden">
+                <div className="relative h-full overflow-hidden">
                   {showWaveVisualization ? (
                     /* Beautiful Stone-in-Water Ripple Effect */
                     <div className="w-full h-full flex items-center justify-center relative overflow-hidden"
@@ -3792,12 +3774,12 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                     /* Digital Human Mode OR Visual Effect Mode */
                     <>
                       {/* Always render both, but show/hide based on toggle */}
-                      <div className={`w-full h-full absolute inset-0 ${showVisualEffect ? 'hidden' : 'block'}`}>
+                      <div className={`w-full h-full absolute rounded-xl border border-orange-200 inset-0 ${showVisualEffect ? 'hidden' : 'block'}`}>
                         {/* Digital Human Remote Video */}
                         <div
                           id="remote-video"
                           ref={zegoRemoteVideoRef}
-                          className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center"
+                          className="w-full h-full flex items-center justify-center rounded-xl border border-orange-200"
                         >
                           {activeStreams.length === 0 && (
                             <div className="text-gray-500 text-center">
@@ -3963,11 +3945,6 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                         ID: {currentResponseProgress.responseId.substring(0, 8)}
                       </span>
                     </div>
-                    {showCompletionNote && (
-                      <div className="mt-2 p-2 rounded bg-yellow-50 border border-yellow-200 text-[10px] sm:text-xs text-yellow-800">
-                        Please hear the full audio and don&apos;t stay quiet — respond with your thoughts.
-                      </div>
-                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -3989,11 +3966,11 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                   {aiTranscripts.length > 0 ? (
                     <div className="space-y-2">
                       {aiTranscripts.slice().reverse().map((entry) => (
-                        <div key={entry.id} className="bg-white rounded-lg p-2 shadow-sm">
-                          <div className="text-xs text-gray-500 mb-1">
+                        <div key={entry.id} className="bg-white rounded-lg p-3 shadow-sm border-l-4 border-green-400">
+                          <div className="text-xs text-gray-500 mb-2 font-medium">
                             {entry.timestamp.toLocaleTimeString()}
                           </div>
-                          <div className="text-sm text-gray-800">
+                          <div className="text-sm sm:text-base font-bold text-gray-900 leading-relaxed" style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif', letterSpacing: '0.01em' }}>
                             {entry.text}
                           </div>
                         </div>

@@ -4,7 +4,7 @@ import { Play, Star, Users, TrendingUp } from 'lucide-react';
 
 const HeroSection = () => {
   return (
-    <section id="home" className="pt-24 pb-12 min-h-screen relative overflow-hidden" style={{
+    <section id="home" className="pt-24 pb-12 min-h-screen relative overflow-hidden flex items-center justify-center" style={{
       background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 25%, #f97316 75%, #ea580c 100%)'
     }}>
       {/* Background Decoration */}
@@ -12,7 +12,7 @@ const HeroSection = () => {
       <div className="absolute top-20 right-10 w-72 h-72 bg-yellow-200/5 rounded-full blur-3xl" />
       <div className="absolute bottom-20 left-10 w-96 h-96 bg-yellow-500/5 rounded-full blur-3xl" />
       
-      <div className="container mx-auto px-4 relative z-10">
+      <div className="w-full max-w-[1400px] mx-auto px-4 relative z-10">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left Content */}
           <div className="space-y-8">
@@ -23,10 +23,7 @@ const HeroSection = () => {
               </Badge>
               
               <h1 className="text-4xl md:text-6xl font-bold leading-tight text-slate-900">
-                Smart AI {' '}
-                <span className="text-white">
-                  Interview (S.A.I)
-                </span>
+              Aivio
               </h1>
               
               <p className="text-lg md:text-xl text-slate-800 leading-relaxed max-w-lg">

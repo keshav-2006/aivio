@@ -114,7 +114,7 @@ const TestimonialsSection = () => {
             </span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Join thousands of satisfied candidates who trusted  SAI
+            Join thousands of satisfied candidates who trusted  Aivio
           </p>
         </div>
 
