@@ -1,3 +1,4 @@
+"use client"
 import CVBoostr from '@/components/AtsCv'
 import React from 'react'
 

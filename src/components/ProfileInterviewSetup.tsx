@@ -23,7 +23,7 @@ const ProfileInterviewSetup = () => {
 
   // Configuration
   const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_NODE_ARGHADIP_URL;
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : localStorage?.getItem('token') ;
 
   // Load interview mode from localStorage
   useEffect(() => {

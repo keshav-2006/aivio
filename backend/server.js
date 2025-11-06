@@ -38,11 +38,18 @@ const upload = multer({
   }
 });
 
-// Middleware
+// // Middleware
+// app.use(cors({
+//   origin: process.env.FRONTEND_URL || 'http://localhost:3000/' || "https://aiinterviewer.skillara.asia/",
+//   credentials: true
+// }));   
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000' || "https://aiinterviewer.skillara.asia/",
-  credentials: true
+  origin: '*',   // allow all origins
+  credentials: false  // must be false if origin is '*'
 }));
+
+
 app.use(express.json({ limit: '50mb' })); // Increase body size limit to handle large profile data
 app.use(express.text({ type: ["application/sdp", "text/plain"] }));
 
