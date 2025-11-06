@@ -40,7 +40,7 @@ const upload = multer({
 
 // Middleware
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: process.env.FRONTEND_URL || 'http://localhost:3000' || "https://aiinterviewer.skillara.asia/",
   credentials: true
 }));
 app.use(express.json({ limit: '50mb' })); // Increase body size limit to handle large profile data
