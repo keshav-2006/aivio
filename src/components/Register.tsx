@@ -17,7 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { Briefcase } from "lucide-react";
+import { Briefcase, Eye, EyeOff } from "lucide-react";
 
 // Role Definitions
 // const roles = ["Candidate", "Student", "TPO", "Recruiter", "Admin"] as const;
@@ -60,6 +60,7 @@ const roleSchemas = {
 export default function RegistrationPage() {
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<Role | "">("");
+  const [showPassword, setShowPassword] = useState(false);
   type FormValues = z.infer<typeof commonSchema> & {
     collegeName?: string;
     instituteCode?: string;
@@ -170,7 +171,26 @@ export default function RegistrationPage() {
         {errors.identifier && <p className="text-sm text-red-500">{errors.identifier.message}</p>}
 
         <Label>Password</Label>
-        <Input type="password" {...register("password")} placeholder="Enter password" />
+        <div className="relative">
+          <Input 
+            type={showPassword ? "text" : "password"} 
+            {...register("password")} 
+            placeholder="Enter password" 
+            className="pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+          >
+            {showPassword ? (
+              <EyeOff className="h-5 w-5" />
+            ) : (
+              <Eye className="h-5 w-5" />
+            )}
+          </button>
+        </div>
         {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
 
         {/* {(selectedRole === "Student" || selectedRole === "TPO") && (
