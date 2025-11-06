@@ -59,8 +59,10 @@ const HeroSection = () => {
                   src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
                   alt="Professional interview conversation between candidates and interviewer" 
                   className="w-full h-[500px] object-cover rounded-xl"
-                  width={100}
-                  height={100}
+                  width={500}
+                  height={500}
+                  quality={100}
+                  priority
                 />
               </div>
             </div>

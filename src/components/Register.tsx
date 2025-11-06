@@ -20,7 +20,11 @@ import { useRouter } from "next/navigation";
 import { Briefcase } from "lucide-react";
 
 // Role Definitions
-const roles = ["Candidate", "Student", "TPO", "Recruiter", "Admin"] as const;
+// const roles = ["Candidate", "Student", "TPO", "Recruiter", "Admin"] as const;
+
+const roles = ["Candidate"] as const;
+
+
 type Role = typeof roles[number];
 
 // Schemas
@@ -103,25 +107,25 @@ export default function RegistrationPage() {
         verificationToken: Math.random().toString(36).substring(2, 15),
       };
 
-      if (selectedRole === "Admin") {
-        userPayload.secretCode = data.secretCode;
-      }
+      // if (selectedRole === "Admin") {
+      //   userPayload.secretCode = data.secretCode;
+      // }
 
 
 
-      if (selectedRole === "Student" || selectedRole === "TPO") {
-        userPayload.collegeId = data.instituteCode;
-        userPayload.collegeName = data.collegeName;
-      }
+      // if (selectedRole === "Student" || selectedRole === "TPO") {
+      //   userPayload.collegeId = data.instituteCode;
+      //   userPayload.collegeName = data.collegeName;
+      // }
 
-      if (selectedRole === "Student") {
-        userPayload.collegeYearStart = data.collegeYearStart;
-        userPayload.collegeYearEnd = data.collegeYearEnd;
-      }
+      // if (selectedRole === "Student") {
+      //   userPayload.collegeYearStart = data.collegeYearStart;
+      //   userPayload.collegeYearEnd = data.collegeYearEnd;
+      // }
 
-      if (selectedRole === "Recruiter") {
-        userPayload.collegeName = data.companyName;
-      }
+      // if (selectedRole === "Recruiter") {
+      //   userPayload.collegeName = data.companyName;
+      // }
 
       const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/register`, {
         method: "POST",
@@ -169,7 +173,7 @@ export default function RegistrationPage() {
         <Input type="password" {...register("password")} placeholder="Enter password" />
         {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
 
-        {(selectedRole === "Student" || selectedRole === "TPO") && (
+        {/* {(selectedRole === "Student" || selectedRole === "TPO") && (
           <>
             <Label className="mt-4">College Name</Label>
             <Input {...register("collegeName")} placeholder="Enter college name" />
@@ -177,9 +181,9 @@ export default function RegistrationPage() {
             <Label>Institute Code</Label>
             <Input {...register("instituteCode")} placeholder="Enter institute code" />
           </>
-        )}
+        )} */}
 
-        {selectedRole === "Student" && (
+        {/* {selectedRole === "Student" && (
           <>
             <Label>College Year Start</Label>
             <Input type="number" {...register("collegeYearStart")} placeholder="Start year" />
@@ -187,14 +191,14 @@ export default function RegistrationPage() {
             <Label>College Year End</Label>
             <Input type="number" {...register("collegeYearEnd")} placeholder="End year" />
           </>
-        )}
+        )} */}
 
-        {selectedRole === "Recruiter" && (
+        {/* {selectedRole === "Recruiter" && (
           <>
             <Label className="mt-4">Company Name</Label>
             <Input {...register("companyName")} placeholder="Enter company name" />
           </>
-        )}
+        )} */}
       </>
     );
   };
@@ -244,7 +248,7 @@ export default function RegistrationPage() {
               </Select>
             </div>
 
-            {selectedRole === "Admin" && (
+            {/* {selectedRole === "Admin" && (
               <>
                 <Label>Admin Secret Code</Label>
                 <Input
@@ -252,7 +256,7 @@ export default function RegistrationPage() {
                   placeholder="Enter secret code"
                 />
               </>
-            )}
+            )} */}
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               {renderFields()}

@@ -1,296 +1,3 @@
-// 'use client'
-
-// import React from 'react'
-// import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-// import { Button } from '@/components/ui/button'
-// import { Badge } from '@/components/ui/badge'
-// import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-// import {
-//     Upload,
-//     Edit,
-//     Building2,
-//     Briefcase,
-//     Send,
-//     CheckCircle,
-//     Trophy,
-//     X,
-//     Download,
-//     ChevronRight,
-//     Filter,
-//     Star,
-//     HelpCircle
-// } from 'lucide-react'
-// import Link from "next/link";
-// import { useRouter } from 'next/navigation'
-
-
-// interface JobApplication {
-//     id: string
-//     title: string
-//     company: string
-//     status: 'applied' | 'shortlisted' | 'offered' | 'rejected'
-//     appliedDate: string
-// }
-
-// interface Interview {
-//     id: string
-//     type: string
-//     company: string
-//     position: string
-//     date: string
-//     time: string
-// }
-
-// const CandidateDashboard = () => {
-//     // Mock data
-//     const stats = {
-//         totalApplied: 12,
-//         shortlisted: 8,
-//         offersReceived: 3,
-//         rejected: 1
-//     }
-
-//     const resumeData = {
-//         filename: 'James_Resume_2024.pdf',
-//         lastUpdated: '2 days ago',
-//         status: 'Approved' as const
-//     }
-
-//     const upcomingInterviews: Interview[] = [
-//         {
-//             id: '1',
-//             type: 'Technical Round',
-//             company: 'Microsoft',
-//             position: 'Software Engineer',
-//             date: '2024-07-28',
-//             time: '10:00 AM'
-//         }
-//     ]
-
-//     const router = useRouter()
-//     const handleLogout = () => {
-//         localStorage.removeItem('token')
-//         router.push('/login')
-//     }
-
-//     return (
-//         <div className="min-h-screen bg-gradient-to-br from-orange-300 via-amber-400 to-yellow-500 p-6">
-//             <style jsx>{`
-//         @keyframes fade-in {
-//           from { opacity: 0; transform: translateY(20px); }
-//           to { opacity: 1; transform: translateY(0); }
-//         }
-//         @keyframes slide-up {
-//           from { opacity: 0; transform: translateY(40px); }
-//           to { opacity: 1; transform: translateY(0); }
-//         }
-//         @keyframes slide-in-left {
-//           from { opacity: 0; transform: translateX(-40px); }
-//           to { opacity: 1; transform: translateX(0); }
-//         }
-//         @keyframes slide-in-right {
-//           from { opacity: 0; transform: translateX(40px); }
-//           to { opacity: 1; transform: translateX(0); }
-//         }
-//         @keyframes bounce-subtle {
-//           0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
-//           40% { transform: translateY(-5px); }
-//           60% { transform: translateY(-3px); }
-//         }
-//         .animate-fade-in { animation: fade-in 0.6s ease-out; }
-//         .animate-fade-in-delay-1 { animation: fade-in 0.6s ease-out 0.1s both; }
-//         .animate-fade-in-delay-2 { animation: fade-in 0.6s ease-out 0.2s both; }
-//         .animate-fade-in-delay-3 { animation: fade-in 0.6s ease-out 0.3s both; }
-//         .animate-fade-in-delay-4 { animation: fade-in 0.6s ease-out 0.4s both; }
-//         .animate-slide-up { animation: slide-up 0.8s ease-out; }
-//         .animate-slide-up-delay { animation: slide-up 0.8s ease-out 0.2s both; }
-//         .animate-slide-up-delay-2 { animation: slide-up 0.8s ease-out 0.4s both; }
-//         .animate-slide-in-left { animation: slide-in-left 0.8s ease-out 0.1s both; }
-//         .animate-slide-in-left-delay { animation: slide-in-left 0.8s ease-out 0.3s both; }
-//         .animate-slide-in-right { animation: slide-in-right 0.8s ease-out 0.2s both; }
-//         .animate-slide-in-right-delay { animation: slide-in-right 0.8s ease-out 0.4s both; }
-//         .animate-bounce-subtle { animation: bounce-subtle 3s infinite; }
-//       `}</style>
-//             <div className="max-w-7xl mx-auto">
-//                 {/* Header */}
-//                 <div className="flex items-center justify-between mb-8 animate-fade-in">
-//                     {/* Left - Logo + Title */}
-//                     <div className="flex items-center gap-3">
-//                         <div className="w-10 h-10 bg-orange-400/50 backdrop-blur-md rounded-lg flex items-center justify-center shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 border border-orange-300/60">
-//                             <span className="text-orange-900 font-bold text-lg">🎓</span>
-//                         </div>
-//                         <h1 className="text-2xl font-bold text-orange-900 hover:text-orange-800 transition-colors duration-300">
-//                             Student Dashboard
-//                         </h1>
-//                     </div>
-
-//                     {/* Right - Logout */}
-//                     <div className="flex items-center gap-3">
-//                         <Button
-//                             onClick={handleLogout}
-//                             className="bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md hover:shadow-xl hover:scale-105 transition-all duration-300 px-6 py-2 rounded-xl"
-//                         >
-//                             Logout
-//                         </Button>
-//                     </div>
-//                 </div>
-
-//                 {/* Welcome Message */}
-//                 <div className="mb-8 animate-slide-up">
-//                     <h2 className="text-3xl font-bold text-orange-900 mb-2 hover:text-orange-800 transition-colors duration-300">Welcome back, James!</h2>
-//                     <p className="text-orange-800 hover:text-orange-700 transition-colors duration-300">Track your placement journey and stay updated with opportunities</p>
-//                 </div>
-
-
-
-//                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-//                     {/* Left Column */}
-//                     <div className="space-y-6">
-//                         {/* Resume Management */}
-//                         <Card className="group border border-white/50 bg-white/20 backdrop-blur-xl shadow-lg hover:shadow-2xl hover:bg-white/30 transition-all duration-500 animate-slide-in-left">
-//                             <CardHeader>
-//                                 <CardTitle className="text-orange-900 group-hover:text-orange-800 transition-colors duration-300">Resume Management</CardTitle>
-//                             </CardHeader>
-//                             <CardContent>
-//                                 <div className="space-y-4">
-//                                     <div className="flex items-center justify-between p-4 border border-white/50 rounded-lg bg-white/15 backdrop-blur-sm hover:bg-white/25 hover:shadow-md transition-all duration-300 group/resume">
-//                                         <div className="flex items-center gap-3">
-//                                             <div className="w-10 h-10 bg-red-500/80 backdrop-blur-sm rounded-lg flex items-center justify-center shadow-lg group-hover/resume:shadow-xl group-hover/resume:scale-110 group-hover/resume:bg-red-500/90 transition-all duration-300 border border-red-400/50">
-//                                                 <span className="text-white text-xs font-bold group-hover/resume:scale-110 transition-transform duration-300">PDF</span>
-//                                             </div>
-//                                             <div>
-//                                                 <p className="font-medium text-orange-900 group-hover/resume:text-orange-800 transition-colors duration-300">{resumeData.filename}</p>
-//                                                 <p className="text-sm text-orange-800 group-hover/resume:text-orange-900 transition-colors duration-300">Last updated: {resumeData.lastUpdated}</p>
-//                                             </div>
-//                                         </div>
-//                                         <div className="flex items-center gap-2">
-//                                             <Badge variant="secondary" className="bg-green-200/50 text-green-900 border border-green-300/50 backdrop-blur-sm hover:bg-green-200/70 hover:shadow-md transition-all duration-300">
-//                                                 {resumeData.status}
-//                                             </Badge>
-//                                             <Button variant="ghost" size="sm" className="hover:bg-white/25 backdrop-blur-sm hover:shadow-md hover:scale-110 transition-all duration-300 border border-white/40">
-//                                                 <Download className="w-4 h-4 hover:scale-110 transition-transform duration-300" />
-//                                             </Button>
-//                                         </div>
-//                                     </div>
-
-//                                     <div className="flex gap-3">
-//                                         <Button className="flex-1 bg-orange-500/80 hover:bg-orange-600/90 backdrop-blur-sm shadow-lg border border-orange-400/50 hover:shadow-xl hover:scale-105 hover:-translate-y-1 transition-all duration-300 group/upload text-white">
-//                                             <Upload className="w-4 h-4 mr-2 group-hover/upload:scale-110 group-hover/upload:-translate-y-0.5 transition-all duration-300" />
-//                                             Upload Resume
-//                                         </Button>
-//                                         <Button variant="outline" className="flex-1 border-white/50 bg-white/20 hover:bg-white/30 backdrop-blur-sm hover:shadow-lg hover:scale-105 transition-all duration-300 group/change text-orange-900">
-//                                             <Edit className="w-4 h-4 mr-2 group-hover/change:scale-110 group-hover/change:rotate-12 transition-all duration-300" />
-//                                             Change Resume
-//                                         </Button>
-//                                     </div>
-//                                 </div>
-//                             </CardContent>
-//                         </Card>
-
-
-//                     </div>
-
-//                     {/* Right Column */}
-//                     <div className="space-y-6">
-//                         {/* Upcoming Interviews */}
-//                         <Card className="group border border-yellow-300/50 bg-yellow-100/20 backdrop-blur-xl shadow-lg hover:shadow-2xl hover:bg-yellow-200/30 transition-all duration-500 animate-slide-in-right">
-//                             <CardHeader>
-//                                 <CardTitle className="text-orange-900 group-hover:text-orange-800 transition-colors duration-300">
-//                                     Operations
-//                                 </CardTitle>
-//                             </CardHeader>
-//                             <CardContent>
-//                                 <div className="space-y-4 flex flex-col">
-//                                     {[
-//                                         { label: 'ATS Resume', href: '/atscv' },
-//                                         { label: 'Content Generation', href: '/content-generation' },
-//                                         { label: 'AI Interview', href: '/welcome' },
-//                                         { label: 'Interview Reports', href: '/reports' },
-//                                         { label: 'Feedback and Blogs', href: '/blogs' },
-//                                     ].map((item, idx) => (
-//                                         <Link
-//                                             key={idx}
-//                                             href={item.href}
-//                                             className="w-full"
-//                                         >
-//                                             <Button
-//                                                 className="w-full bg-orange-500/80 text-white border border-orange-400/50 shadow-md hover:shadow-xl hover:bg-orange-600/90 hover:scale-105 hover:-translate-y-0.5 transition-all duration-300"
-//                                             >
-//                                                 {item.label}
-//                                             </Button>
-//                                         </Link>
-//                                     ))}
-//                                 </div>
-//                             </CardContent>
-//                         </Card>
-
-
-//                     </div>
-
-//                 </div>
-
-//                 {/* Main Action Buttons */}
-
-
-//                 {/* Job Tables Section */}
-//                 <div className="grid grid-cols-1 gap-6 mt-10">
-//                     {/* External Recruiter Jobs Table Only */}
-//                     <Card className="border border-white/40 bg-white/15 backdrop-blur-xl shadow-lg hover:shadow-2xl hover:bg-white/25 transition-all duration-500 animate-slide-in-right">
-//                         <CardHeader>
-//                             <CardTitle className="text-amber-900">External Recruiter Jobs</CardTitle>
-//                         </CardHeader>
-//                         <CardContent className="overflow-x-auto">
-//                             <table className="min-w-full text-sm text-left text-amber-900">
-//                                 <thead className="bg-yellow-100/40 border-b border-yellow-200/40 text-amber-800">
-//                                     <tr>
-//                                         <th className="px-4 py-2">Company</th>
-//                                         <th className="px-4 py-2">Position</th>
-//                                         <th className="px-4 py-2">Status</th>
-//                                         <th className="px-4 py-2">Applied On</th>
-//                                     </tr>
-//                                 </thead>
-//                                 <tbody>
-//                                     <tr className="hover:bg-yellow-100/30 transition-all duration-200">
-//                                         <td className="px-4 py-2">Google</td>
-//                                         <td className="px-4 py-2">ML Intern</td>
-//                                         <td className="px-4 py-2">
-//                                             <Badge variant="secondary" className="bg-blue-100 text-blue-800">
-//                                                 Applied
-//                                             </Badge>
-//                                         </td>
-//                                         <td className="px-4 py-2">2025-07-10</td>
-//                                     </tr>
-//                                     <tr className="hover:bg-yellow-100/30 transition-all duration-200">
-//                                         <td className="px-4 py-2">Amazon</td>
-//                                         <td className="px-4 py-2">SDE Intern</td>
-//                                         <td className="px-4 py-2">
-//                                             <Badge variant="secondary" className="bg-red-100 text-red-800">
-//                                                 Rejected
-//                                             </Badge>
-//                                         </td>
-//                                         <td className="px-4 py-2">2025-06-30</td>
-//                                     </tr>
-//                                 </tbody>
-//                             </table>
-//                         </CardContent>
-//                     </Card>
-//                 </div>
-
-
-
-//                 {/* Help Button */}
-//                 <div className="fixed bottom-6 right-6 animate-bounce-subtle">
-//                     <Button className="rounded-full w-12 h-12 bg-blue-400/70 hover:bg-blue-500/80 backdrop-blur-sm shadow-xl border border-blue-300/40 hover:shadow-2xl hover:scale-110 transition-all duration-300 group/help">
-//                         <HelpCircle className="w-5 h-5 text-white group-hover/help:scale-110 group-hover/help:rotate-12 transition-all duration-300" />
-//                     </Button>
-//                 </div>
-//             </div >
-//         </div >
-//     )
-// }
-
-// export default CandidateDashboard
-
 "use client";
 import React from 'react'
 import { useRouter } from 'next/navigation'
@@ -373,60 +80,60 @@ const AIDashboard = () => {
     const router = useRouter();
 
     // Fetch user profile data
-    useEffect(() => {
-        const fetchUserProfile = async () => {
-            try {
-                setLoadingProfile(true);
-                console.log('🔍 Fetching user profile...');
+    // useEffect(() => {
+    //     const fetchUserProfile = async () => {
+    //         try {
+    //             setLoadingProfile(true);
+    //             console.log('🔍 Fetching user profile...');
                 
-                const response = await apiService.getUserProfile();
+    //             const response = await apiService.getUserProfile();
                 
-                if (response.success && response.data) {
-                    console.log('✅ User profile fetched:', response.data);
-                    setUserProfile(response.data);
+    //             if (response.success && response.data) {
+    //                 console.log('✅ User profile fetched:', response.data);
+    //                 setUserProfile(response.data);
                     
-                    // Also save email to localStorage for other components
-                    if (response.data.email) {
-                        localStorage.setItem('email', response.data.email);
-                    }
-                } else {
-                    console.error('❌ Failed to fetch user profile:', response.error);
-                }
-            } catch (error) {
-                console.error('❌ Error fetching user profile:', error);
-            } finally {
-                setLoadingProfile(false);
-            }
-        };
+    //                 // Also save email to localStorage for other components
+    //                 if (response.data.email) {
+    //                     localStorage.setItem('email', response.data.email);
+    //                 }
+    //             } else {
+    //                 console.error('❌ Failed to fetch user profile:', response.error);
+    //             }
+    //         } catch (error) {
+    //             console.error('❌ Error fetching user profile:', error);
+    //         } finally {
+    //             setLoadingProfile(false);
+    //         }
+    //     };
 
-        fetchUserProfile();
-    }, []);
+    //     fetchUserProfile();
+    // }, []);
 
-    useEffect(() => {
-        const fetchTPOJobs = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) {
-                    console.warn('⚠️ No token found for TPO jobs');
-                    return;
-                }
+    // useEffect(() => {
+    //     const fetchTPOJobs = async () => {
+    //         try {
+    //             const token = localStorage.getItem('token');
+    //             if (!token) {
+    //                 console.warn('⚠️ No token found for TPO jobs');
+    //                 return;
+    //             }
                 
-                const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/student/announcements`, {
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                const data = await res.json();
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                setTpoJobs(data?.data?.docs || []);
-            } catch (err) {
-                console.error("Error fetching TPO jobs:", err);
-            }
-        };
+    //             const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/student/announcements`, {
+    //                 headers: {
+    //                     "Content-Type": "application/json",
+    //                     Authorization: `Bearer ${token}`,
+    //                 },
+    //             });
+    //             const data = await res.json();
+    //             // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    //             setTpoJobs(data?.data?.docs || []);
+    //         } catch (err) {
+    //             console.error("Error fetching TPO jobs:", err);
+    //         }
+    //     };
 
-        fetchTPOJobs();
-    }, []);
+    //     fetchTPOJobs();
+    // }, []);
 
     const handleLogout = () => {
         // Clear all auth data from both localStorage and sessionStorage
@@ -501,7 +208,7 @@ const AIDashboard = () => {
                             <div className="relative">
                                 <div className="w-32 h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
                                     <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
-                                        {loadingProfile ? '...' : (userProfile.name?.substring(0, 2).toUpperCase() || userProfile.username?.substring(0, 2).toUpperCase() || 'U')}
+                                       {localStorage.getItem('username')?.substring(0, 2).toUpperCase() || 'U'}
                                     </div>
                                 </div>
                                 <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
@@ -511,27 +218,19 @@ const AIDashboard = () => {
 
                             {/* Profile Info */}
                             <div className="flex-1 text-center md:text-left">
-                                {loadingProfile ? (
-                                    <div className="animate-pulse">
-                                        <div className="h-8 bg-orange-200 rounded w-48 mb-2"></div>
-                                        <div className="h-6 bg-orange-200 rounded w-64 mb-4"></div>
-                                    </div>
-                                ) : (
-                                    <>
+                                
+                                    
                                         <h1 className="text-3xl font-bold text-orange-900 mb-2">
-                                            {userProfile.name || userProfile.username || 'Candidate'}
+                                            {/* {userProfile.name || userProfile.username || 'Candidate'} */}
+                                            {localStorage.getItem('username') || 'Candidate'}
                                         </h1>
                                         <p className="text-xl text-orange-800 mb-4 flex items-center justify-center md:justify-start gap-2">
-                                            <GraduationCap className="w-5 h-5" />
-                                            {userProfile.degree && userProfile.branch 
-                                                ? `${userProfile.degree}, ${userProfile.branch}`
-                                                : userProfile.education || 'Education details not available'
-                                            }
+                                            {localStorage.getItem('email') || 'Not provided'}
                                         </p>
-                                    </>
-                                )}
+                        
                                 
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                
+                                {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                                     {loadingProfile ? (
                                         <>
                                             <div className="h-4 bg-orange-200 rounded animate-pulse"></div>
@@ -554,10 +253,10 @@ const AIDashboard = () => {
                                             </div>
                                         </>
                                     )}
-                                </div>
+                                </div> */}
 
                                 {/* Quick Stats */}
-                                <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                                {/* <div className="flex flex-wrap justify-center md:justify-start gap-4">
                                     {loadingProfile ? (
                                         <>
                                             <div className="h-8 w-24 bg-orange-200 rounded animate-pulse"></div>
@@ -584,7 +283,7 @@ const AIDashboard = () => {
                                             </Badge>
                                         </>
                                     )}
-                                </div>
+                                </div> */}
                             </div>
 
                             {/* Action Buttons */}
