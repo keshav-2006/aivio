@@ -1,12 +1,15 @@
 "use client"
 import CVBoostr from '@/components/AtsCv'
+import ProtectedRoute from '@/components/ProtectedRoute'
 import React from 'react'
 
 const page = () => {
   return (
-    <div>
-        <CVBoostr />
-    </div>
+    <ProtectedRoute>
+      <div>
+          <CVBoostr />
+      </div>
+    </ProtectedRoute>
   )
 }
 

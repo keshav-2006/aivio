@@ -296,7 +296,7 @@ const ProfileBuilder = () => {
               <div className="space-y-2">
                 <Label htmlFor="linkedin" className="text-yellow-900 font-semibold flex items-center gap-2">
                   <Linkedin className="w-5 h-5 text-orange-600" />
-                  LinkedIn Username
+                  LinkedIn URL:
                 </Label>
         <Input
           id="linkedin"

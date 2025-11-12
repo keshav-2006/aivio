@@ -62,12 +62,31 @@ const AIDashboard = () => {
     const [tpoJobs, setTpoJobs] = useState<TPOAnnouncement[]>([]);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [currentPage, setCurrentPage] = useState('dashboard');
+    const [profileData, setProfileData] = useState<any>(null);
     const router = useRouter();
+
+    // Load profile data from localStorage on mount
+    useEffect(() => {
+        try {
+            const storedProfile = localStorage.getItem('profileBuildResult');
+            if (storedProfile) {
+                const parsedProfile = JSON.parse(storedProfile);
+                console.log('📋 [Dashboard] Loaded profile data:', parsedProfile);
+                setProfileData(parsedProfile.data || parsedProfile);
+            }
+        } catch (error) {
+            console.error('❌ [Dashboard] Error loading profile data:', error);
+        }
+    }, []);
 
     useEffect(() => {
         const fetchTPOJobs = async () => {
             try {
-                const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2ODljOGI0NTIwYjBhOTMwN2IyMTNiODIiLCJlbWFpbCI6InNvdXJhdm1pdHJhLm1haWxAZ21haWwuY29tIiwidXNlcm5hbWUiOiJzbV9pMnBsIiwicm9sZSI6ImNhbmRpZGF0ZSIsImNvbGxlZ2VOYW1lIjpudWxsLCJpYXQiOjE3NTYzMTU3OTIsImV4cCI6MTc1NjkyMDU5Mn0.MjiT44csT13IJEO1KvJJdQ8L8z0yorAlnASk6W-PmJw";
+                const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+                if (!token) {
+                    console.warn('⚠️ No authentication token found');
+                    return;
+                }
                 const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/tpo/student/announcements`, {
                     headers: {
                         "Content-Type": "application/json",
@@ -156,9 +175,19 @@ const AIDashboard = () => {
                             {/* Profile Image */}
                             <div className="relative">
                                 <div className="w-32 h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
-                                    <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
-                                        SJ
-                                    </div>
+                                    {profileData?.githubProfile?.avatar_url ? (
+                                        <img 
+                                            src={profileData.githubProfile.avatar_url} 
+                                            alt="Profile" 
+                                            className="w-full h-full rounded-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
+                                            {(profileData?.githubProfile?.name || profileData?.githubProfile?.login || localStorage.getItem('username') || 'U')
+                                                .substring(0, 2)
+                                                .toUpperCase()}
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
                                     <CheckCircle className="w-5 h-5 text-white" />
@@ -167,37 +196,60 @@ const AIDashboard = () => {
 
                             {/* Profile Info */}
                             <div className="flex-1 text-center md:text-left">
-                                <h1 className="text-3xl font-bold text-orange-900 mb-2">Sarah Johnson</h1>
+                                <h1 className="text-3xl font-bold text-orange-900 mb-2">
+                                    {profileData?.githubProfile?.name || 
+                                     profileData?.resumeData?.personal_info?.name || 
+                                     profileData?.githubProfile?.login || 
+                                     localStorage.getItem('username') || 
+                                     'Candidate'}
+                                </h1>
                                 <p className="text-xl text-orange-800 mb-4 flex items-center justify-center md:justify-start gap-2">
                                     <GraduationCap className="w-5 h-5" />
-                                    B.Tech, Computer Science Engineering
+                                    {profileData?.resumeData?.education?.[0]?.degree || 
+                                     profileData?.githubProfile?.bio || 
+                                     'Computer Science'}
                                 </p>
                                 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                                     <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
                                         <Mail className="w-4 h-4" />
-                                        <span className="text-sm">sarah.johnson@college.edu</span>
+                                        <span className="text-sm">
+                                            {profileData?.resumeData?.personal_info?.email || 
+                                             profileData?.githubProfile?.email || 
+                                             localStorage.getItem('email') || 
+                                             'Not provided'}
+                                        </span>
                                     </div>
                                     <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
                                         <Phone className="w-4 h-4" />
-                                        <span className="text-sm">+91 98765 43210</span>
+                                        <span className="text-sm">
+                                            {profileData?.resumeData?.personal_info?.phone || 'Not provided'}
+                                        </span>
                                     </div>
-                                    <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                    {/* <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
                                         <MapPin className="w-4 h-4" />
-                                        <span className="text-sm">Mumbai, India</span>
-                                    </div>
+                                        <span className="text-sm">
+                                            {profileData?.resumeData?.personal_info?.location || 
+                                             profileData?.githubProfile?.location || 
+                                             'Not provided'}
+                                        </span>
+                                    </div> */}
                                 </div>
 
                                 {/* Quick Stats */}
                                 <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                                    <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-3 py-1">
-                                        <Trophy className="w-4 h-4 mr-1" />
-                                        CGPA: 8.7
-                                    </Badge>
-                                    <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-3 py-1">
-                                        <Calendar className="w-4 h-4 mr-1" />
-                                        2025 Graduate
-                                    </Badge>
+                                    {profileData?.resumeData?.education?.[0]?.gpa && (
+                                        <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-3 py-1">
+                                            <Trophy className="w-4 h-4 mr-1" />
+                                            GPA: {profileData.resumeData.education[0].gpa}
+                                        </Badge>
+                                    )}
+                                    {profileData?.resumeData?.education?.[0]?.dates && (
+                                        <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-3 py-1">
+                                            <Calendar className="w-4 h-4 mr-1" />
+                                            {profileData.resumeData.education[0].dates}
+                                        </Badge>
+                                    )}
                                     <Badge variant="secondary" className="bg-green-100/60 text-green-800 px-3 py-1">
                                         <Shield className="w-4 h-4 mr-1" />
                                         Verified Profile
@@ -206,7 +258,7 @@ const AIDashboard = () => {
                             </div>
 
                             {/* Action Buttons */}
-                            <div className="flex flex-col gap-3">
+                            {/* <div className="flex flex-col gap-3">
                                 <Button className="bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">
                                     <Edit className="w-4 h-4 mr-2" />
                                     Edit Profile
@@ -215,7 +267,7 @@ const AIDashboard = () => {
                                     <Download className="w-4 h-4 mr-2" />
                                     Download CV
                                 </Button>
-                            </div>
+                            </div> */}
                         </div>
                     </CardContent>
                 </div>

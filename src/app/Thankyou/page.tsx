@@ -1,5 +1,6 @@
 "use client"
 import InterviewComplete from '@/components/Thankyou'
+import ProtectedRoute from '@/components/ProtectedRoute'
 import React, { useEffect } from 'react'
 
 const Page = () => {
@@ -21,9 +22,11 @@ const Page = () => {
   }, [])
 
   return (
-    <div>
-        <InterviewComplete />
-    </div>
+    <ProtectedRoute>
+      <div>
+          <InterviewComplete />
+      </div>
+    </ProtectedRoute>
   )
 }
 

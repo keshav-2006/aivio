@@ -25,14 +25,18 @@
 // }
 
 
+'use client'
 import React from 'react'
 import StudentDashboard1 from '@/components/StudentDashboard'
+import ProtectedRoute from '@/components/ProtectedRoute'
 
 const page = () => {
   return (
-    <div>
-      <StudentDashboard1 />
-    </div>
+    <ProtectedRoute>
+      <div>
+        <StudentDashboard1 />
+      </div>
+    </ProtectedRoute>
   )
 }
 

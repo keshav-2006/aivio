@@ -1,11 +1,15 @@
+'use client'
 import ProfileInterviewSetup from '@/components/ProfileInterviewSetup'
+import ProtectedRoute from '@/components/ProtectedRoute'
 import React from 'react'
 
 const page = () => {
   return (
-    <div>
-        <ProfileInterviewSetup />
-    </div>
+    <ProtectedRoute>
+      <div>
+          <ProfileInterviewSetup />
+      </div>
+    </ProtectedRoute>
   )
 }
 

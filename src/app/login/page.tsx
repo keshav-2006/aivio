@@ -7,6 +7,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
   Select,
   SelectTrigger,
   SelectItem,
@@ -14,8 +22,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Briefcase } from 'lucide-react'
+import { authStorage } from '@/lib/authStorage'
 
-const roles = ['Candidate']
+const roles = ['candidate', 'recruiter', 'tpo']
 
 export default function LoginPage() {
   const router = useRouter()
@@ -23,27 +32,26 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState('student')
+  const [role, setRole] = useState('candidate')
   const [error, setError] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false)
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetStatus, setResetStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
+  const [resetMessage, setResetMessage] = useState('')
+  const [resetError, setResetError] = useState('')
+  const [resetAction, setResetAction] = useState<'register' | null>(null)
 
   // Check for existing session on component mount
   useEffect(() => {
     const checkExistingSession = () => {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-      const userId = localStorage.getItem('userId') || sessionStorage.getItem('userId')
-      const userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole')
-      
-      if (token && userId && userRole) {
-        // Check if token is expired
-        const tokenExpiresAt = localStorage.getItem('tokenExpiresAt') || sessionStorage.getItem('tokenExpiresAt')
-        if (tokenExpiresAt) {
-          const expiryTime = parseInt(tokenExpiresAt) * 1000 // Convert to milliseconds
-          if (Date.now() < expiryTime) {
-            // Token is still valid, redirect to dashboard
-            router.push(`/dashboard/${userRole}/${userId}`)
-            return
-          }
+      // Use authStorage utility for consistent session checking
+      if (authStorage.hasValidSession()) {
+        const userData = authStorage.getUserData()
+        if (userData?.userId && userData?.userRole) {
+          // Token is still valid, redirect to dashboard
+          router.push(`/dashboard/${userData.userRole}/${userData.userId}`)
+          return
         }
       }
     }
@@ -52,7 +60,12 @@ export default function LoginPage() {
   }, [router])
 
   const handleLogin = async () => {
+    console.log('🔐 [Login] Login button clicked');
+    console.log('📝 [Login] Form data:', { identifier, username, role });
+    
     try {
+      console.log('🌐 [Login] Sending login request to:', `${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/login`);
+      
       const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -64,20 +77,29 @@ export default function LoginPage() {
         }),
       });
 
+      console.log('📨 [Login] Response status:', res.status);
       const data = await res.json();
+      console.log('📦 [Login] Response data:', data);
 
       if (!res.ok) {
+        console.error('❌ [Login] Login failed:', data.error);
         setError(data.error || "Login failed");
         return;
       }
 
-      const { user, token } = data.data;
+      const { user, token, meta } = data.data;
+      console.log('✅ [Login] Login successful, user:', user);
 
       if (!token) {
+        console.error('❌ [Login] Token missing in response');
         setError("Login failed: Token missing");
         return;
       }
 
+      // ✅ Clear any existing profile data from previous user session
+      localStorage.removeItem("profileBuildResult");
+      sessionStorage.removeItem("profileBuildResult");
+      
       // ✅ Choose storage based on "Remember Me" checkbox
       const storage = localStorage ;
       
@@ -86,6 +108,13 @@ export default function LoginPage() {
       
       // Store rememberMe preference in localStorage (always persistent)
       localStorage.setItem("rememberMe", rememberMe.toString());
+
+      if (meta?.issuedAt) {
+        storage.setItem("tokenIssuedAt", String(meta.issuedAt));
+      }
+      if (meta?.expiresAt) {
+        storage.setItem("tokenExpiresAt", String(meta.expiresAt));
+      }
 
       // ✅ Decode token and store all information in selected storage
       try {
@@ -117,12 +146,61 @@ export default function LoginPage() {
       }
 
       // ✅ Navigate to dashboard
+      console.log('🚀 [Login] Navigating to dashboard:', `/dashboard/${user.role}/${user._id}`);
       router.push(`/dashboard/${user.role}/${user._id}`);
     } catch (err) {
+      console.error('❌ [Login] Error during login:', err);
       setError("Login failed. Please try again.");
-      console.error(err);
     }
   };
+
+  const resetForgotPasswordState = () => {
+    setResetStatus('idle')
+    setResetEmail('')
+    setResetMessage('')
+    setResetError('')
+    setResetAction(null)
+  }
+
+  const handleForgotPasswordRequest = async () => {
+    if (!resetEmail.trim()) {
+      setResetError('Please enter your registered email address.')
+      setResetStatus('error')
+      return
+    }
+
+    setResetStatus('sending')
+    setResetError('')
+    setResetMessage('')
+    setResetAction(null)
+
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setResetStatus('error')
+        setResetError(data.error || 'Unable to process your request right now.')
+        setResetAction(data.action === 'register' ? 'register' : null)
+        return
+      }
+
+      setResetStatus('success')
+      setResetMessage(
+        `If ${data.data?.email || resetEmail.trim()} is associated with an account, a password reset email has been sent. Please check your inbox.`
+      )
+      setResetEmail('')
+    } catch (err) {
+      console.error('❌ [Login] Forgot password request failed:', err)
+      setResetStatus('error')
+      setResetError('Something went wrong while sending the reset email. Please try again later.')
+    }
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-yellow-200 via-orange-300 to-amber-200 px-4 py-6">
@@ -153,7 +231,7 @@ export default function LoginPage() {
 
             <div>
               <Label className="text-gray-800">User Role</Label>
-              <Select defaultValue={role} onValueChange={(val) => setRole(val)}>
+              <Select value={role} onValueChange={(val) => setRole(val)}>
                 <SelectTrigger className="bg-white/70 backdrop-blur-sm">
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>
@@ -212,14 +290,126 @@ export default function LoginPage() {
             </div>
 
             <Button
+              type="button"
               className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold shadow-md hover:shadow-xl transition-all duration-300"
-              onClick={handleLogin}
+              onClick={(e) => {
+                e.preventDefault();
+                console.log('🖱️ [Login] Button clicked - calling handleLogin');
+                handleLogin();
+              }}
             >
               Login
             </Button>
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  resetForgotPasswordState()
+                  setIsForgotPasswordOpen(true)
+                }}
+                className="text-sm text-yellow-700 hover:text-yellow-800 hover:underline transition-all"
+              >
+                Forgot your password?
+              </button>
+            </div>
           </CardContent>
         </Card>
       </div>
+
+      <Dialog
+        open={isForgotPasswordOpen}
+        onOpenChange={(open) => {
+          setIsForgotPasswordOpen(open)
+          if (!open) {
+            resetForgotPasswordState()
+          }
+        }}
+      >
+        <DialogContent className="bg-white/95">
+          <DialogHeader>
+            <DialogTitle>Reset your password</DialogTitle>
+            <DialogDescription>
+              Enter the email associated with your account. We&apos;ll send you a secure link to create a new password.
+            </DialogDescription>
+          </DialogHeader>
+
+          {resetStatus === 'success' ? (
+            <div className="rounded-md bg-green-100 p-4 text-sm text-green-800">
+              {resetMessage || 'A password reset link has been sent if the email exists in our records.'}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="resetEmail" className="text-gray-800">
+                  Registered Email
+                </Label>
+                <Input
+                  id="resetEmail"
+                  type="email"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="Enter your registered email"
+                  className="bg-white/70"
+                />
+              </div>
+              {resetError && <p className="text-sm text-red-600">{resetError}</p>}
+              {resetAction === 'register' && (
+                <div className="rounded-md bg-yellow-100 p-3 text-sm text-yellow-800">
+                  Don&apos;t have an account yet? You can register now using the link below.
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter className="sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsForgotPasswordOpen(false)
+                resetForgotPasswordState()
+              }}
+            >
+              Close
+            </Button>
+            {resetStatus === 'success' ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  setIsForgotPasswordOpen(false)
+                  resetForgotPasswordState()
+                }}
+              >
+                Done
+              </Button>
+            ) : (
+              <div className="flex gap-2">
+                {resetAction === 'register' && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setIsForgotPasswordOpen(false)
+                      resetForgotPasswordState()
+                      router.push('/register')
+                    }}
+                  >
+                    Go to Register
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  onClick={handleForgotPasswordRequest}
+                  disabled={resetStatus === 'sending'}
+                  className="bg-yellow-500 hover:bg-yellow-600"
+                >
+                  {resetStatus === 'sending' ? 'Sending...' : 'Send reset link'}
+                </Button>
+              </div>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

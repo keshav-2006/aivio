@@ -55,7 +55,8 @@ export const authStorage = {
       'name',
       'tokenIssuedAt',
       'tokenExpiresAt',
-      'rememberMe'
+      'rememberMe',
+      'profileBuildResult'  // Clear profile data to prevent showing old user's profile
     ];
     
     authKeys.forEach(key => {

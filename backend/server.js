@@ -19,6 +19,21 @@ const {
   getResumeAnalysisPrompt,
   getFallbackAnalysisPrompt
 } = require('./prompts');
+const {
+  getUsers,
+  saveUsers,
+  getPasswordResets,
+  savePasswordResets,
+} = require('./utils/storage');
+const {
+  hashPassword,
+  comparePassword,
+  generateJwt,
+  createPasswordResetToken,
+  hashToken,
+  getPasswordResetExpiry,
+} = require('./utils/auth');
+const { sendPasswordResetEmail } = require('./utils/mailer');
 
 const app = express();
 // const PORT = process.env.BACKEND_PORT || 3001;
@@ -55,6 +70,358 @@ app.use(express.text({ type: ["application/sdp", "text/plain"] }));
 
 // In-memory storage for interview sessions (in production, use a database)
 const interviewSessions = new Map();
+
+function generateId() {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return crypto.randomBytes(16).toString('hex');
+}
+
+function sanitizeUser(user) {
+  if (!user) return null;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { passwordHash, ...publicUser } = user;
+  return publicUser;
+}
+
+async function findUserByEmailOrUsername(identifier, username) {
+  const users = await getUsers();
+  const normalizedEmail = identifier?.trim().toLowerCase();
+  const normalizedUsername = username?.trim().toLowerCase();
+
+  return users.find((user) => {
+    const emailMatch = normalizedEmail && user.email?.toLowerCase() === normalizedEmail;
+    const usernameMatch = normalizedUsername && user.username?.toLowerCase() === normalizedUsername;
+    return emailMatch || usernameMatch;
+  }) || null;
+}
+
+function buildPasswordResetLink(token) {
+  const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  return `${normalizedBase}/reset-password/${token}`;
+}
+
+// Authentication Endpoints
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const {
+      name,
+      username,
+      email,
+      identifier,
+      password,
+      role = 'candidate',
+      verificationToken,
+      isVerified,
+    } = req.body || {};
+
+    const resolvedEmail = (identifier || email || '').trim().toLowerCase();
+    const resolvedUsername = (username || '').trim();
+
+    if (!name || !resolvedUsername || !resolvedEmail || !password) {
+      return res.status(400).json({
+        success: false,
+        error: 'Name, username, email, and password are required',
+      });
+    }
+
+    const users = await getUsers();
+
+    if (users.some((user) => user.email?.toLowerCase() === resolvedEmail)) {
+      return res.status(409).json({
+        success: false,
+        error: 'An account with this email already exists',
+      });
+    }
+
+    if (users.some((user) => user.username?.toLowerCase() === resolvedUsername.toLowerCase())) {
+      return res.status(409).json({
+        success: false,
+        error: 'An account with this username already exists',
+      });
+    }
+
+    const passwordHash = await hashPassword(password);
+
+    const newUser = {
+      _id: generateId(),
+      name: name.trim(),
+      username: resolvedUsername,
+      email: resolvedEmail,
+      role: (role || 'candidate').toLowerCase(),
+      passwordHash,
+      isVerified: typeof isVerified === 'boolean' ? isVerified : true,
+      verificationToken: verificationToken || null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    users.push(newUser);
+    await saveUsers(users);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Registration successful',
+      data: {
+        user: sanitizeUser(newUser),
+      },
+    });
+  } catch (error) {
+    console.error('❌ [AUTH] Registration error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to register user',
+    });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { identifier, username, password, role } = req.body || {};
+
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        error: 'Password is required',
+      });
+    }
+
+    const user = await findUserByEmailOrUsername(identifier, username);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid credentials',
+      });
+    }
+
+    if (role && user.role !== String(role).toLowerCase()) {
+      return res.status(403).json({
+        success: false,
+        error: `This account belongs to the ${user.role} role. Please switch to the correct role to continue.`,
+      });
+    }
+
+    const isValidPassword = await comparePassword(password, user.passwordHash);
+
+    if (!isValidPassword) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid credentials',
+      });
+    }
+
+    const tokenData = generateJwt(user);
+
+    return res.json({
+      success: true,
+      data: {
+        user: sanitizeUser(user),
+        token: tokenData.token,
+        meta: {
+          issuedAt: tokenData.issuedAt,
+          expiresAt: tokenData.expiresAt,
+        },
+      },
+    });
+  } catch (error) {
+    console.error('❌ [AUTH] Login error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to login',
+    });
+  }
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body || {};
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        error: 'Email is required',
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await findUserByEmailOrUsername(normalizedEmail, null);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'No account found with this email. Please register to continue.',
+        action: 'register',
+      });
+    }
+
+    const resets = await getPasswordResets();
+    const token = createPasswordResetToken();
+    const tokenHash = hashToken(token);
+    const expiresAt = getPasswordResetExpiry();
+
+    const filteredResets = resets.filter((entry) => entry.userId !== user._id);
+    filteredResets.push({
+      userId: user._id,
+      email: user.email,
+      tokenHash,
+      expiresAt,
+      createdAt: new Date().toISOString(),
+    });
+
+    await savePasswordResets(filteredResets);
+
+    const resetLink = buildPasswordResetLink(token);
+
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('📧 [AUTH] Password reset link (development):', resetLink);
+    }
+
+    try {
+      await sendPasswordResetEmail(user.email, resetLink);
+    } catch (mailError) {
+      console.error('❌ [AUTH] Failed to send reset email:', mailError);
+      return res.status(500).json({
+        success: false,
+        error: 'Unable to send password reset email. Please contact support.',
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Password reset email sent successfully',
+      data: {
+        email: user.email,
+        expiresAt,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [AUTH] Forgot password error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to process password reset request',
+    });
+  }
+});
+
+app.get('/api/auth/password-reset/:token', async (req, res) => {
+  try {
+    const { token } = req.params;
+    if (!token) {
+      return res.status(400).json({
+        success: false,
+        error: 'Reset token is required',
+      });
+    }
+
+    const tokenHash = hashToken(token);
+    const resets = await getPasswordResets();
+    const entry = resets.find((candidate) => candidate.tokenHash === tokenHash);
+
+    if (!entry) {
+      return res.status(404).json({
+        success: false,
+        error: 'This password reset link is invalid or has already been used.',
+      });
+    }
+
+    if (Date.now() > entry.expiresAt) {
+      return res.status(410).json({
+        success: false,
+        error: 'This password reset link has expired. Please request a new one.',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        email: entry.email,
+        expiresAt: entry.expiresAt,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [AUTH] Password reset token validation error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to validate reset token',
+    });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const { token, password } = req.body || {};
+
+    if (!token || !password) {
+      return res.status(400).json({
+        success: false,
+        error: 'Reset token and new password are required',
+      });
+    }
+
+    const tokenHash = hashToken(token);
+    const resets = await getPasswordResets();
+    const resetEntryIndex = resets.findIndex((entry) => entry.tokenHash === tokenHash);
+
+    if (resetEntryIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        error: 'Invalid or already used reset link. Please request a new one.',
+      });
+    }
+
+    const resetEntry = resets[resetEntryIndex];
+
+    if (Date.now() > resetEntry.expiresAt) {
+      return res.status(410).json({
+        success: false,
+        error: 'This password reset link has expired. Please request a new one.',
+      });
+    }
+
+    const users = await getUsers();
+    const userIndex = users.findIndex((candidate) => candidate._id === resetEntry.userId);
+
+    if (userIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        error: 'User account no longer exists',
+      });
+    }
+
+    const newHash = await hashPassword(password);
+    users[userIndex].passwordHash = newHash;
+    users[userIndex].updatedAt = new Date().toISOString();
+
+    await saveUsers(users);
+
+    const remainingResets = resets.filter((entry) => entry.userId !== resetEntry.userId);
+    await savePasswordResets(remainingResets);
+
+    const tokenData = generateJwt(users[userIndex]);
+
+    return res.json({
+      success: true,
+      message: 'Password updated successfully',
+      data: {
+        user: sanitizeUser(users[userIndex]),
+        token: tokenData.token,
+        meta: {
+          issuedAt: tokenData.issuedAt,
+          expiresAt: tokenData.expiresAt,
+        },
+      },
+    });
+  } catch (error) {
+    console.error('❌ [AUTH] Reset password error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to reset password',
+    });
+  }
+});
 
 // Normalize incoming role/domain to match prompt keys
 function normalizeDomainOrRole(value) {

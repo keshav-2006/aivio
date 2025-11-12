@@ -77,7 +77,24 @@ const AIDashboard = () => {
     const [currentPage, setCurrentPage] = useState('dashboard');
     const [userProfile, setUserProfile] = useState<UserProfile>({});
     const [loadingProfile, setLoadingProfile] = useState(true);
+    const [profileData, setProfileData] = useState<any>(null);
     const router = useRouter();
+
+    // Load profile data from localStorage on mount
+    useEffect(() => {
+        try {
+            const storedProfile = localStorage.getItem('profileBuildResult');
+            if (storedProfile) {
+                const parsedProfile = JSON.parse(storedProfile);
+                console.log('📋 [CandidateDashboard] Loaded profile data:', parsedProfile);
+                setProfileData(parsedProfile.data || parsedProfile);
+            }
+        } catch (error) {
+            console.error('❌ [CandidateDashboard] Error loading profile data:', error);
+        } finally {
+            setLoadingProfile(false);
+        }
+    }, []);
 
     // Fetch user profile data
     // useEffect(() => {
@@ -207,9 +224,19 @@ const AIDashboard = () => {
                             {/* Profile Image */}
                             <div className="relative">
                                 <div className="w-32 h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
-                                    <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
-                                       {localStorage.getItem('username')?.substring(0, 2).toUpperCase() || 'U'}
-                                    </div>
+                                    {profileData?.githubProfile?.avatar_url ? (
+                                        <img 
+                                            src={profileData.githubProfile.avatar_url} 
+                                            alt="Profile" 
+                                            className="w-full h-full rounded-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
+                                            {(profileData?.githubProfile?.name || profileData?.githubProfile?.login || localStorage.getItem('username') || 'U')
+                                                .substring(0, 2)
+                                                .toUpperCase()}
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
                                     <CheckCircle className="w-5 h-5 text-white" />
@@ -218,17 +245,80 @@ const AIDashboard = () => {
 
                             {/* Profile Info */}
                             <div className="flex-1 text-center md:text-left">
-                                
-                                    
+                                {loadingProfile ? (
+                                    <>
+                                        <div className="h-8 w-48 bg-orange-200 rounded animate-pulse mb-2"></div>
+                                        <div className="h-6 w-64 bg-orange-200 rounded animate-pulse mb-4"></div>
+                                    </>
+                                ) : (
+                                    <>
                                         <h1 className="text-3xl font-bold text-orange-900 mb-2">
-                                            {/* {userProfile.name || userProfile.username || 'Candidate'} */}
-                                            {localStorage.getItem('username') || 'Candidate'}
+                                            {profileData?.githubProfile?.name || 
+                                             profileData?.resumeData?.personal_info?.name || 
+                                             profileData?.githubProfile?.login || 
+                                             localStorage.getItem('username') || 
+                                             'Candidate'}
                                         </h1>
                                         <p className="text-xl text-orange-800 mb-4 flex items-center justify-center md:justify-start gap-2">
-                                            {localStorage.getItem('email') || 'Not provided'}
+                                            <GraduationCap className="w-5 h-5" />
+                                            {profileData?.resumeData?.education?.[0]?.degree || 
+                                             profileData?.githubProfile?.bio || 
+                                             'Computer Science'}
                                         </p>
+                                    </>
+                                )}
                         
                                 
+                                {/* Contact Information */}
+                                {!loadingProfile && (
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                            <Mail className="w-4 h-4" />
+                                            <span className="text-sm">
+                                                {profileData?.resumeData?.personal_info?.email || 
+                                                 profileData?.githubProfile?.email || 
+                                                 localStorage.getItem('email') || 
+                                                 'Not provided'}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                            <Phone className="w-4 h-4" />
+                                            <span className="text-sm">
+                                                {profileData?.resumeData?.personal_info?.phone || 'Not provided'}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
+                                            <MapPin className="w-4 h-4" />
+                                            <span className="text-sm">
+                                                {profileData?.resumeData?.personal_info?.location || 
+                                                 profileData?.githubProfile?.location || 
+                                                 'Not provided'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Quick Stats */}
+                                {!loadingProfile && (
+                                    <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                                        {profileData?.resumeData?.education?.[0]?.gpa && (
+                                            <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-3 py-1">
+                                                <Trophy className="w-4 h-4 mr-1" />
+                                                GPA: {profileData.resumeData.education[0].gpa}
+                                            </Badge>
+                                        )}
+                                        {profileData?.resumeData?.education?.[0]?.dates && (
+                                            <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-3 py-1">
+                                                <Calendar className="w-4 h-4 mr-1" />
+                                                {profileData.resumeData.education[0].dates}
+                                            </Badge>
+                                        )}
+                                        <Badge variant="secondary" className="bg-green-100/60 text-green-800 px-3 py-1">
+                                            <Shield className="w-4 h-4 mr-1" />
+                                            Verified Profile
+                                        </Badge>
+                                    </div>
+                                )}
                                 
                                 {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                                     {loadingProfile ? (

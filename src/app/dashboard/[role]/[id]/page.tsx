@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { useParams } from "next/navigation"
+import ProtectedRoute from "@/components/ProtectedRoute"
 
 import RecruiterDashboard from "@/components/RecruiterDashboard"
 import StudentDashboard from "@/components/StudentDashboard"
@@ -38,12 +39,10 @@ export default function Page() {
   };
 
   return (
-
-
-    <div>
-      {renderDashboard()}
-    </div>
-
-
+    <ProtectedRoute>
+      <div>
+        {renderDashboard()}
+      </div>
+    </ProtectedRoute>
   );
 }

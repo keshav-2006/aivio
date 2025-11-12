@@ -1,11 +1,15 @@
+'use client'
 import TPODashboard from '@/components/TpoDashboard'
+import ProtectedRoute from '@/components/ProtectedRoute'
 import React from 'react'
 
 const page = () => {
   return (
-    <div>
-        <TPODashboard />
-    </div>
+    <ProtectedRoute requiredRole="tpo">
+      <div>
+          <TPODashboard />
+      </div>
+    </ProtectedRoute>
   )
 }
 

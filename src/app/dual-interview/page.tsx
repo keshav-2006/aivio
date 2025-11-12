@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import DualArchitectureInterview from '@/components/DualArchitectureInterview';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -99,47 +100,49 @@ const DualInterviewPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Button 
-                onClick={() => window.history.back()} 
-                variant="outline" 
-                size="sm"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
-              </Button>
-              <div>
-                <h1 className="text-xl font-semibold">Dual Architecture Interview</h1>
-                <div className="flex items-center space-x-2 mt-1">
-                  <Badge variant="outline">{domain}</Badge>
-                  {role && <Badge variant="secondary">{role}</Badge>}
-                  <Badge variant="default">WebRTC + Zego RTC</Badge>
+    <ProtectedRoute>
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <div className="bg-white border-b">
+          <div className="max-w-7xl mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <Button 
+                  onClick={() => window.history.back()} 
+                  variant="outline" 
+                  size="sm"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back
+                </Button>
+                <div>
+                  <h1 className="text-xl font-semibold">Dual Architecture Interview</h1>
+                  <div className="flex items-center space-x-2 mt-1">
+                    <Badge variant="outline">{domain}</Badge>
+                    {role && <Badge variant="secondary">{role}</Badge>}
+                    <Badge variant="default">WebRTC + Zego RTC</Badge>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Button variant="outline" size="sm">
-                <Settings className="w-4 h-4 mr-2" />
-                Settings
-              </Button>
+              <div className="flex items-center space-x-2">
+                <Button variant="outline" size="sm">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Settings
+                </Button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Interview Component */}
-      <DualArchitectureInterview
-        domain={domain}
-        role={role}
-        interviewId={interviewId}
-        onComplete={handleComplete}
-      />
-    </div>
+        {/* Interview Component */}
+        <DualArchitectureInterview
+          domain={domain}
+          role={role}
+          interviewId={interviewId}
+          onComplete={handleComplete}
+        />
+      </div>
+    </ProtectedRoute>
   );
 };
 

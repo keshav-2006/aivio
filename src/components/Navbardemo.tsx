@@ -128,7 +128,7 @@ export function NavbarDemo() {
                 style={{
                   transition: 'all 1200ms cubic-bezier(0.25, 0.1, 0.25, 1)'
                 }}>
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-400">AIVIO</span>
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-400">Aivio</span>
                 </span>
               </div>
             </div>
