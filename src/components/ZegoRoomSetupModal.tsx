@@ -182,6 +182,11 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
       // Auto-generate stream ID for digital human
       const digitalHumanStreamId = `dh_stream_${Date.now()}`;
       
+      // Get interview_session_id from localStorage
+      const interview_session_id = typeof window !== 'undefined' 
+        ? (localStorage.getItem('interview_session_id') || localStorage.getItem('interview_id'))
+        : null;
+
       // Use the SAME room ID as the user so digital human joins the same room
       const requestBody = {
         digitalHumanId: selectedDigitalHumanId,
@@ -191,7 +196,8 @@ const ZegoRoomSetupModal: React.FC<ZegoRoomSetupModalProps> = ({ isOpen, onClose
         videoHeight: parseInt(videoHeight),
         backgroundColor: '#00000000',
         ttl: 86400,
-        assets: []
+        assets: [],
+        interview_session_id: interview_session_id || undefined
       };
       
       const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/zego/create-stream-task`, {

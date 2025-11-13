@@ -1,0 +1,46 @@
+[
+  {
+    "id": "1763033010777",
+    "interview_session_id": "68f60b4b713e0250654c49e4_1763032972065",
+    "zego_digital_human_task_id": "9bb969ef-b4c4-4c68-82e1-153a70bd1ea7",
+    "digital_human_id": "4e02cf13-c4e8-43a9-b1a5-d52fe6934e91",
+    "room_id": "interview_68f60b4b713e0250654c49e4_1763032972065",
+    "stream_id": "dh_stream_1763033010186",
+    "activity_status": "inactive",
+    "created_at": "2025-11-13T11:23:30.777Z",
+    "updated_at": "2025-11-13T11:25:44.628Z"
+  },
+  {
+    "id": "1763033795948",
+    "interview_session_id": "68f60b4b713e0250654c49e4_1763033773725",
+    "zego_digital_human_task_id": "e3dc374e-9b4f-41a2-97b7-8d9909f9ab99",
+    "digital_human_id": "4e02cf13-c4e8-43a9-b1a5-d52fe6934e91",
+    "room_id": "interview_68f60b4b713e0250654c49e4_1763033773725",
+    "stream_id": "dh_stream_1763033795006",
+    "activity_status": "inactive",
+    "created_at": "2025-11-13T11:36:35.948Z",
+    "updated_at": "2025-11-13T11:39:30.184Z"
+  },
+  {
+    "id": "1763034072019",
+    "interview_session_id": "68f60b4b713e0250654c49e4_1763034050434",
+    "zego_digital_human_task_id": "c19440a5-796c-4f6b-8693-776cb33a2c43",
+    "digital_human_id": "4e02cf13-c4e8-43a9-b1a5-d52fe6934e91",
+    "room_id": "interview_68f60b4b713e0250654c49e4_1763034050434",
+    "stream_id": "dh_stream_1763034071603",
+    "activity_status": "inactive",
+    "created_at": "2025-11-13T11:41:12.019Z",
+    "updated_at": "2025-11-13T11:42:26.744Z"
+  },
+  {
+    "id": "1763034329059",
+    "interview_session_id": "68f60b4b713e0250654c49e4_1763034306121",
+    "zego_digital_human_task_id": "3c5747f7-906b-4b3a-a8aa-8ca9c9daec48",
+    "digital_human_id": "4e02cf13-c4e8-43a9-b1a5-d52fe6934e91",
+    "room_id": "interview_68f60b4b713e0250654c49e4_1763034306121",
+    "stream_id": "dh_stream_1763034328506",
+    "activity_status": "inactive",
+    "created_at": "2025-11-13T11:45:29.059Z",
+    "updated_at": "2025-11-13T11:45:57.708Z"
+  }
+]

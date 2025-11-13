@@ -99,8 +99,8 @@ class ZegoIntegratedService {
         throw new Error('Failed to join ZegoCloud room');
       }
 
-      // 5. Create digital human stream task
-      const streamTask = await this.createDigitalHumanStreamTask(digitalHuman, roomId, userId);
+      // 5. Create digital human stream task (pass sessionId as interview_session_id)
+      const streamTask = await this.createDigitalHumanStreamTask(digitalHuman, roomId, userId, sessionId);
 
       // 6. Wait for stream task to be ready
       await this.waitForStreamTaskReady(streamTask.task_id);
@@ -148,9 +148,17 @@ class ZegoIntegratedService {
   private async createDigitalHumanStreamTask(
     digitalHuman: DigitalHuman,
     roomId: string,
-    userId: string
+    userId: string,
+    interviewSessionId?: string
   ): Promise<StreamTask> {
-    console.log('🎬 [ZEGO-INTEGRATED] Creating digital human stream task...');
+    console.log('🎬 [ZEGO-INTEGRATED] Creating digital human stream task...', {
+      interviewSessionId
+    });
+
+    // Get interview_session_id from localStorage if not provided
+    const interview_session_id = interviewSessionId || 
+      (typeof window !== 'undefined' ? localStorage.getItem('interview_session_id') : null) ||
+      (typeof window !== 'undefined' ? localStorage.getItem('interview_id') : null);
 
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
     const response = await fetch(`${backendUrl}/api/zego/create-stream-task`, {
@@ -166,7 +174,8 @@ class ZegoIntegratedService {
         videoHeight: 1920,
         backgroundColor: '#00000000',
         ttl: 86400, // 24 hours
-        assets: []
+        assets: [],
+        interview_session_id: interview_session_id || undefined
       }),
     });
 

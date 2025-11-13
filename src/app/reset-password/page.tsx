@@ -2,18 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation' // Changed this
 import { Briefcase } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 
-interface ResetPasswordPageProps {
-  params: {
-    token: string
-  }
-}
+export const dynamic = 'force-dynamic'
 
 type ResetStatus = 'loading' | 'ready' | 'success' | 'error'
 
@@ -25,9 +21,19 @@ interface AuthUser {
   name?: string
 }
 
-export default function ResetPasswordPage({ params }: ResetPasswordPageProps) {
+export default function ResetPasswordPage() {
   const router = useRouter()
-  const { token } = params
+  const searchParams = useSearchParams() // Changed this
+  const token = searchParams.get('token') // Get token from query params
+
+  // Debug logging
+  useEffect(() => {
+    console.log('🔍 [Reset Password] Page loaded', {
+      hasToken: !!token,
+      tokenPreview: token ? token.substring(0, 10) + '...' : 'none',
+      fullPath: typeof window !== 'undefined' ? window.location.href : 'server',
+    })
+  }, [token])
 
   const [status, setStatus] = useState<ResetStatus>('loading')
   const [email, setEmail] = useState<string>('')
@@ -40,23 +46,42 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps) {
   useEffect(() => {
     const validateToken = async () => {
       if (!token) {
+        console.error('❌ [Reset Password] No token found in URL')
         setStatus('error')
-        setError('Missing password reset token.')
+        setError('Missing password reset token. Please check the link in your email.')
         return
       }
 
-      try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/password-reset/${token}`)
-        const data = await response.json()
+      console.log('🔍 [Reset Password] Validating token:', token.substring(0, 10) + '...')
 
-        if (!response.ok) {
+      try {
+        const backendUrl = process.env.NEXT_PUBLIC_BACKEND_NODE_URL
+        if (!backendUrl) {
+          console.error('❌ [Reset Password] Backend URL not configured')
           setStatus('error')
-          setError(data.error || 'This password reset link is invalid or has expired.')
+          setError('Server configuration error. Please contact support.')
           return
         }
 
-        setEmail(data.data?.email || '')
+        // Option A: Just validate the token exists (simpler)
+        setEmail('') // We'll get the email from the backend on submit
         setStatus('ready')
+        console.log('✅ [Reset Password] Token present, ready for reset')
+
+        // Option B: If you have a separate validation endpoint
+        // const response = await fetch(`${backendUrl}/api/auth/validate-reset-token`, {
+        //   method: 'POST',
+        //   headers: { 'Content-Type': 'application/json' },
+        //   body: JSON.stringify({ token }),
+        // })
+        // const data = await response.json()
+        // if (response.ok) {
+        //   setEmail(data.email || '')
+        //   setStatus('ready')
+        // } else {
+        //   setStatus('error')
+        //   setError(data.message || 'Invalid or expired token')
+        // }
       } catch (err) {
         console.error('❌ [Reset Password] Failed to validate token:', err)
         setStatus('error')
@@ -64,13 +89,14 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps) {
       }
     }
 
-    validateToken()
+    if (token) {
+      validateToken()
+    }
   }, [token])
 
   const storeSession = (authToken: string, meta: { issuedAt?: number; expiresAt?: number } | undefined, user: AuthUser | undefined) => {
     if (typeof window === 'undefined' || !authToken || !user) return
 
-    // Clear potential leftover data
     localStorage.removeItem('profileBuildResult')
     sessionStorage.removeItem('profileBuildResult')
 
@@ -118,36 +144,48 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps) {
     setIsSubmitting(true)
 
     try {
+      // This matches your backend route: POST /api/auth/reset-password
       const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ 
+          token, 
+          newPassword: password // Changed from 'password' to 'newPassword'
+        }),
       })
 
       const data = await response.json()
 
-      if (!response.ok) {
-        setError(data.error || 'Unable to reset password. Please request a new link.')
+      console.log('📦 [Reset Password] Response:', data)
+
+      if (!response.ok || !data.success) {
+        setError(data.message || data.error || 'Unable to reset password. Please request a new link.')
         setIsSubmitting(false)
         return
       }
 
-      const updatedUser = data.data?.user as AuthUser | undefined
-      storeSession(data.data?.token, data.data?.meta, updatedUser)
+      // Check if backend returns token and user for auto-login
+      if (data.data?.token && data.data?.user) {
+        const updatedUser = data.data.user as AuthUser
+        storeSession(data.data.token, data.data.meta, updatedUser)
 
-      setStatus('success')
-      setSuccessMessage('Your password has been updated. Redirecting to your dashboard...')
-      setIsSubmitting(false)
+        setStatus('success')
+        setSuccessMessage('Your password has been updated. Redirecting to your dashboard...')
 
-      if (updatedUser?.role && updatedUser?._id) {
         setTimeout(() => {
           router.push(`/dashboard/${updatedUser.role}/${updatedUser._id}`)
         }, 1200)
       } else {
+        // No auto-login, just redirect to login
+        setStatus('success')
+        setSuccessMessage('Your password has been updated. Redirecting to login...')
+
         setTimeout(() => {
           router.push('/login')
         }, 1200)
       }
+
+      setIsSubmitting(false)
     } catch (err) {
       console.error('❌ [Reset Password] Failed to reset password:', err)
       setError('Something went wrong while updating your password. Please try again.')
@@ -223,9 +261,11 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps) {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="rounded-md bg-yellow-100 p-3 text-sm text-yellow-800">
-              Resetting password for <span className="font-semibold">{email || 'your account'}</span>
-            </div>
+            {email && (
+              <div className="rounded-md bg-yellow-100 p-3 text-sm text-yellow-800">
+                Resetting password for <span className="font-semibold">{email}</span>
+              </div>
+            )}
 
             <div>
               <Label htmlFor="password" className="text-gray-800">
@@ -236,7 +276,7 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps) {
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter a new password"
+                placeholder="Enter a new password (min 6 characters)"
                 className="bg-white/70"
               />
             </div>
@@ -297,4 +337,3 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps) {
     </div>
   )
 }
-

@@ -26,6 +26,7 @@ import ZegoCloudService, { DigitalHuman, Timbre, StreamTask } from '@/lib/zegoSe
 import ZegoSessionManager, { ZegoSession } from '@/lib/zegoSessionManager';
 import ZegoSignatureVerification from './ZegoSignatureVerification';
 import { WebRTCService, createWebRTCService, getWebRTCService, resetWebRTCService } from '@/lib/webrtcService';
+import { setupZegoCleanupHandlers } from '@/lib/zegoCleanup';
 
 interface DualArchitectureInterviewProps {
   domain?: string;
@@ -411,6 +412,17 @@ const DualArchitectureInterview: React.FC<DualArchitectureInterviewProps> = ({
       }
     };
   }, [webrtcService, zegoSession, sessionManager, interviewId]);
+
+  // Setup cleanup handlers for browser tab close/unload
+  useEffect(() => {
+    console.log('🔧 [ZEGO-CLEANUP] Setting up cleanup handlers for browser tab close...');
+    const cleanup = setupZegoCleanupHandlers();
+    
+    return () => {
+      console.log('🧹 [ZEGO-CLEANUP] Removing cleanup handlers...');
+      cleanup();
+    };
+  }, []); // Run once on mount
 
   // Auto-initialize on mount
   useEffect(() => {

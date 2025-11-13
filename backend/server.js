@@ -24,6 +24,12 @@ const {
   saveUsers,
   getPasswordResets,
   savePasswordResets,
+  getZegoInterviewSessions,
+  createZegoInterviewSession,
+  updateZegoInterviewSession,
+  getZegoInterviewSessionByTaskId,
+  getZegoInterviewSessionByInterviewId,
+  getZegoInterviewSessionsByActivityStatus,
 } = require('./utils/storage');
 const {
   hashPassword,
@@ -2821,7 +2827,8 @@ app.post('/api/zego/create-stream-task', async (req, res) => {
       videoHeight = 1920,
       backgroundColor = '#00000000',
       ttl = 86400,
-      assets = []
+      assets = [],
+      interview_session_id // New parameter for interview session ID
     } = req.body;
     
     console.log('🎬 [ZEGO] Creating digital human stream task:', { 
@@ -2832,7 +2839,8 @@ app.post('/api/zego/create-stream-task', async (req, res) => {
       videoHeight,
       backgroundColor,
       ttl,
-      assetsCount: assets.length
+      assetsCount: assets.length,
+      interview_session_id
     });
     
     if (!process.env.ZEGO_APP_ID || !process.env.ZEGO_SERVER_SECRET) {
@@ -2846,6 +2854,11 @@ app.post('/api/zego/create-stream-task', async (req, res) => {
       return res.status(400).json({ 
         error: 'digitalHumanId, roomId, and streamId are required' 
       });
+    }
+
+    // interview_session_id is optional but recommended
+    if (!interview_session_id) {
+      console.warn('⚠️ [ZEGO] interview_session_id not provided. Session will not be tracked in database.');
     }
 
     // Validate video dimensions
@@ -2910,8 +2923,50 @@ app.post('/api/zego/create-stream-task', async (req, res) => {
       requestId: response.RequestId,
       digitalHumanId,
       roomId,
-      streamId
+      streamId,
+      interview_session_id
     });
+
+    // Store interview session ID and zego_digital_human_task_id in database with activity status
+    if (interview_session_id) {
+      try {
+        // Check if session already exists for this interview_session_id
+        const existingSession = await getZegoInterviewSessionByInterviewId(interview_session_id);
+        
+        if (existingSession) {
+          // Update existing session with new task ID and mark as active
+          await updateZegoInterviewSession(existingSession.zego_digital_human_task_id, {
+            zego_digital_human_task_id: response.Data.TaskId,
+            digital_human_id: digitalHumanId,
+            room_id: roomId,
+            stream_id: streamId,
+            activity_status: 'active'
+          });
+          console.log('✅ [ZEGO] Updated existing interview session in database:', {
+            interview_session_id,
+            task_id: response.Data.TaskId
+          });
+        } else {
+          // Create new session entry
+          await createZegoInterviewSession({
+            interview_session_id: interview_session_id,
+            zego_digital_human_task_id: response.Data.TaskId,
+            digital_human_id: digitalHumanId,
+            room_id: roomId,
+            stream_id: streamId,
+            activity_status: 'active'
+          });
+          console.log('✅ [ZEGO] Stored interview session in database:', {
+            interview_session_id,
+            task_id: response.Data.TaskId,
+            activity_status: 'active'
+          });
+        }
+      } catch (storageError) {
+        console.error('❌ [ZEGO] Failed to store interview session in database:', storageError);
+        // Don't fail the request if storage fails, just log the error
+      }
+    }
 
     res.json({
       success: true,
@@ -2928,7 +2983,9 @@ app.post('/api/zego/create-stream-task', async (req, res) => {
         backgroundColor,
         ttl,
         assetsCount: assets.length
-      }
+      },
+      interview_session_id: interview_session_id || null,
+      stored_in_db: !!interview_session_id
     });
 
   } catch (error) {
@@ -3190,17 +3247,328 @@ app.post('/api/zego/stop-stream-task', async (req, res) => {
       requestId: response.RequestId
     });
 
+    // Update activity status to inactive in database
+    try {
+      const session = await getZegoInterviewSessionByTaskId(taskId);
+      if (session) {
+        await updateZegoInterviewSession(taskId, {
+          activity_status: 'inactive'
+        });
+        console.log('✅ [ZEGO] Updated interview session activity status to inactive:', {
+          task_id: taskId,
+          interview_session_id: session.interview_session_id
+        });
+      } else {
+        console.log('⚠️ [ZEGO] No database record found for taskId:', taskId);
+      }
+    } catch (storageError) {
+      console.error('❌ [ZEGO] Failed to update interview session activity status:', storageError);
+      // Don't fail the request if storage update fails, just log the error
+    }
+
     res.json({
       success: true,
       message: 'Stream task stopped successfully',
       requestId: response.RequestId,
-      taskId: taskId
+      taskId: taskId,
+      activity_status_updated: true
     });
 
   } catch (error) {
     console.error('❌ [ZEGO] Stop stream task error:', error);
     res.status(500).json({ 
       error: 'Failed to stop stream task',
+      details: error.message 
+    });
+  }
+});
+
+// Stop Digital Human Stream Task via Beacon (for page unload cleanup)
+// This endpoint accepts taskId as query parameter for sendBeacon API
+// Supports both GET (query param) and POST (body) for flexibility
+app.get('/api/zego/stop-stream-task-beacon', async (req, res) => {
+  try {
+    // Accept taskId from query parameter (for sendBeacon GET requests)
+    const taskId = req.query.taskId;
+    
+    console.log('🛑 [ZEGO-BEACON] Stopping digital human stream task (beacon):', { taskId });
+    
+    if (!process.env.ZEGO_APP_ID || !process.env.ZEGO_SERVER_SECRET) {
+      return res.status(500).json({ 
+        error: 'ZegoCloud configuration missing',
+        details: 'Please set ZEGO_APP_ID and ZEGO_SERVER_SECRET environment variables'
+      });
+    }
+
+    if (!taskId) {
+      return res.status(400).json({ 
+        error: 'taskId is required' 
+      });
+    }
+
+    const bodyParams = {
+      TaskId: taskId
+    };
+
+    console.log('📋 [ZEGO-BEACON] Request body parameters:', JSON.stringify(bodyParams, null, 2));
+
+    const response = await makeZegoRequest('StopDigitalHumanStreamTask', bodyParams);
+    
+    if (response.Code !== 0) {
+      throw new Error(`Failed to stop stream task: ${response.Message}`);
+    }
+
+    console.log('✅ [ZEGO-BEACON] Digital human stream task stopped:', {
+      taskId,
+      requestId: response.RequestId
+    });
+
+    // Update activity status to inactive in database
+    try {
+      const session = await getZegoInterviewSessionByTaskId(taskId);
+      if (session) {
+        await updateZegoInterviewSession(taskId, {
+          activity_status: 'inactive'
+        });
+        console.log('✅ [ZEGO-BEACON] Updated interview session activity status to inactive:', {
+          task_id: taskId,
+          interview_session_id: session.interview_session_id
+        });
+      } else {
+        console.log('⚠️ [ZEGO-BEACON] No database record found for taskId:', taskId);
+      }
+    } catch (storageError) {
+      console.error('❌ [ZEGO-BEACON] Failed to update interview session activity status:', storageError);
+      // Don't fail the request if storage update fails, just log the error
+    }
+
+    // Return simple success response for beacon requests
+    res.status(200).send('OK');
+
+  } catch (error) {
+    console.error('❌ [ZEGO-BEACON] Stop stream task error:', error);
+    // Still return 200 for beacon requests to avoid retries
+    res.status(200).send('OK');
+  }
+});
+
+// Stop Digital Human Stream Task by Interview Session ID via Beacon
+// Supports GET request for sendBeacon API
+app.get('/api/zego/stop-stream-task-by-interview-id-beacon', async (req, res) => {
+  try {
+    // Accept interviewSessionId from query parameter (for sendBeacon)
+    const interviewSessionId = req.query.interviewSessionId;
+    
+    console.log('🛑 [ZEGO-BEACON] Stopping digital human stream task by interview ID (beacon):', { interviewSessionId });
+    
+    if (!process.env.ZEGO_APP_ID || !process.env.ZEGO_SERVER_SECRET) {
+      return res.status(500).json({ 
+        error: 'ZegoCloud configuration missing',
+        details: 'Please set ZEGO_APP_ID and ZEGO_SERVER_SECRET environment variables'
+      });
+    }
+
+    if (!interviewSessionId) {
+      return res.status(400).json({ 
+        error: 'interviewSessionId is required' 
+      });
+    }
+
+    // Get session by interview session ID
+    const session = await getZegoInterviewSessionByInterviewId(interviewSessionId);
+    
+    if (!session) {
+      console.log('⚠️ [ZEGO-BEACON] No session found for interview ID:', interviewSessionId);
+      return res.status(200).send('OK'); // Return OK even if not found
+    }
+
+    const taskId = session.zego_digital_human_task_id;
+    
+    const bodyParams = {
+      TaskId: taskId
+    };
+
+    console.log('📋 [ZEGO-BEACON] Request body parameters:', JSON.stringify(bodyParams, null, 2));
+
+    const response = await makeZegoRequest('StopDigitalHumanStreamTask', bodyParams);
+    
+    if (response.Code !== 0) {
+      throw new Error(`Failed to stop stream task: ${response.Message}`);
+    }
+
+    console.log('✅ [ZEGO-BEACON] Digital human stream task stopped (by interview ID):', {
+      interviewSessionId,
+      taskId,
+      requestId: response.RequestId
+    });
+
+    // Update activity status to inactive in database
+    try {
+      await updateZegoInterviewSession(taskId, {
+        activity_status: 'inactive'
+      });
+      console.log('✅ [ZEGO-BEACON] Updated interview session activity status to inactive:', {
+        interview_session_id: interviewSessionId,
+        task_id: taskId
+      });
+    } catch (storageError) {
+      console.error('❌ [ZEGO-BEACON] Failed to update interview session activity status:', storageError);
+      // Don't fail the request if storage update fails, just log the error
+    }
+
+    // Return simple success response for beacon requests
+    res.status(200).send('OK');
+
+  } catch (error) {
+    console.error('❌ [ZEGO-BEACON] Stop stream task by interview ID error:', error);
+    // Still return 200 for beacon requests to avoid retries
+    res.status(200).send('OK');
+  }
+});
+
+// Get Zego Interview Sessions with Activity Status Filter
+app.get('/api/zego/interview-sessions', async (req, res) => {
+  try {
+    const { activity_status } = req.query;
+    console.log('📊 [ZEGO] Getting interview sessions:', { activity_status });
+    
+    let sessions;
+    if (activity_status) {
+      // Filter by activity status (active/inactive)
+      sessions = await getZegoInterviewSessionsByActivityStatus(activity_status);
+    } else {
+      // Get all sessions
+      sessions = await getZegoInterviewSessions();
+    }
+
+    console.log('✅ [ZEGO] Retrieved interview sessions:', {
+      count: sessions.length,
+      activity_status: activity_status || 'all'
+    });
+
+    res.json({
+      success: true,
+      sessions: sessions,
+      count: sessions.length,
+      activity_status_filter: activity_status || 'all'
+    });
+
+  } catch (error) {
+    console.error('❌ [ZEGO] Get interview sessions error:', error);
+    res.status(500).json({ 
+      error: 'Failed to get interview sessions',
+      details: error.message 
+    });
+  }
+});
+
+// Get Zego Interview Session by Task ID
+app.get('/api/zego/interview-sessions/task/:taskId', async (req, res) => {
+  try {
+    const { taskId } = req.params;
+    console.log('📊 [ZEGO] Getting interview session by task ID:', { taskId });
+    
+    const session = await getZegoInterviewSessionByTaskId(taskId);
+    
+    if (!session) {
+      return res.status(404).json({ 
+        error: 'Interview session not found',
+        taskId: taskId
+      });
+    }
+
+    console.log('✅ [ZEGO] Retrieved interview session:', {
+      task_id: taskId,
+      interview_session_id: session.interview_session_id,
+      activity_status: session.activity_status
+    });
+
+    res.json({
+      success: true,
+      session: session
+    });
+
+  } catch (error) {
+    console.error('❌ [ZEGO] Get interview session by task ID error:', error);
+    res.status(500).json({ 
+      error: 'Failed to get interview session',
+      details: error.message 
+    });
+  }
+});
+
+// Get Zego Interview Session by Interview Session ID
+app.get('/api/zego/interview-sessions/interview/:interviewSessionId', async (req, res) => {
+  try {
+    const { interviewSessionId } = req.params;
+    console.log('📊 [ZEGO] Getting interview session by interview session ID:', { interviewSessionId });
+    
+    const session = await getZegoInterviewSessionByInterviewId(interviewSessionId);
+    
+    if (!session) {
+      return res.status(404).json({ 
+        error: 'Interview session not found',
+        interview_session_id: interviewSessionId
+      });
+    }
+
+    console.log('✅ [ZEGO] Retrieved interview session:', {
+      interview_session_id: interviewSessionId,
+      task_id: session.zego_digital_human_task_id,
+      activity_status: session.activity_status
+    });
+
+    res.json({
+      success: true,
+      session: session
+    });
+
+  } catch (error) {
+    console.error('❌ [ZEGO] Get interview session by interview session ID error:', error);
+    res.status(500).json({ 
+      error: 'Failed to get interview session',
+      details: error.message 
+    });
+  }
+});
+
+// Check if Task ID is Active
+app.get('/api/zego/interview-sessions/task/:taskId/status', async (req, res) => {
+  try {
+    const { taskId } = req.params;
+    console.log('📊 [ZEGO] Checking task ID activity status:', { taskId });
+    
+    const session = await getZegoInterviewSessionByTaskId(taskId);
+    
+    if (!session) {
+      return res.status(404).json({ 
+        error: 'Interview session not found',
+        taskId: taskId,
+        is_active: false
+      });
+    }
+
+    const isActive = session.activity_status === 'active';
+
+    console.log('✅ [ZEGO] Task ID activity status:', {
+      task_id: taskId,
+      interview_session_id: session.interview_session_id,
+      activity_status: session.activity_status,
+      is_active: isActive
+    });
+
+    res.json({
+      success: true,
+      task_id: taskId,
+      interview_session_id: session.interview_session_id,
+      activity_status: session.activity_status,
+      is_active: isActive
+    });
+
+  } catch (error) {
+    console.error('❌ [ZEGO] Check task ID activity status error:', error);
+    res.status(500).json({ 
+      error: 'Failed to check task ID activity status',
       details: error.message 
     });
   }

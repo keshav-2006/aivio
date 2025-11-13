@@ -7,6 +7,7 @@ import { Video, Mic, MicOff, Settings, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import ZegoIntegratedService, { ZegoIntegrationSession } from "@/lib/zegoIntegratedService";
 import { DigitalHuman } from "@/lib/zegoService";
+import { setupZegoCleanupHandlers } from "@/lib/zegoCleanup";
 
 interface ZegoDigitalHumanProps {
   sessionId: string;
@@ -107,6 +108,17 @@ const ZegoDigitalHuman: React.FC<ZegoDigitalHumanProps> = ({
       }
     };
   }, [audioElement, sessionId, isInitialized, onError, onStatusChange,session]);
+
+  // Setup cleanup handlers for browser tab close/unload
+  useEffect(() => {
+    console.log('🔧 [ZEGO-DH-CLEANUP] Setting up cleanup handlers for browser tab close...');
+    const cleanup = setupZegoCleanupHandlers();
+    
+    return () => {
+      console.log('🧹 [ZEGO-DH-CLEANUP] Removing cleanup handlers...');
+      cleanup();
+    };
+  }, []); // Run once on mount
 
   // Start video playback
   const startVideo = useCallback(async () => {

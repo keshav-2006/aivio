@@ -71,8 +71,8 @@ class ZegoSessionManager {
         throw new Error('Failed to join Zego room');
       }
 
-      // 4. Create digital human stream task (once per interview)
-      const streamTask = await this.createDigitalHumanStreamTask(digitalHuman, roomId, userId, timbre);
+      // 4. Create digital human stream task (once per interview) - pass interviewId as interview_session_id
+      const streamTask = await this.createDigitalHumanStreamTask(digitalHuman, roomId, userId, interviewId, timbre);
 
       // 5. Create session object
       const session: ZegoSession = {
@@ -296,7 +296,23 @@ class ZegoSessionManager {
   /**
    * Create digital human stream task
    */
-  private async createDigitalHumanStreamTask(digitalHuman: DigitalHuman, roomId: string, streamId: string, _timbre?: Timbre): Promise<StreamTask> {
+  private async createDigitalHumanStreamTask(
+    digitalHuman: DigitalHuman, 
+    roomId: string, 
+    streamId: string, 
+    interviewId: string,
+    _timbre?: Timbre
+  ): Promise<StreamTask> {
+    // Get interview_session_id from localStorage if not provided
+    const interview_session_id = interviewId || 
+      (typeof window !== 'undefined' ? localStorage.getItem('interview_session_id') : null) ||
+      (typeof window !== 'undefined' ? localStorage.getItem('interview_id') : null);
+
+    console.log('🎬 [ZEGO-SESSION] Creating digital human stream task with interview_session_id:', {
+      interview_session_id,
+      interviewId
+    });
+
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
     const response = await fetch(`${backendUrl}/api/zego/create-stream-task`, {
       method: 'POST',
@@ -311,7 +327,8 @@ class ZegoSessionManager {
         videoHeight: 1920,
         backgroundColor: '#00000000',
         ttl: 86400, // 24 hours
-        assets: [] // No background assets for now
+        assets: [], // No background assets for now
+        interview_session_id: interview_session_id || undefined
       }),
     });
 

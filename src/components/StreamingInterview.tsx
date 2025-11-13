@@ -15,6 +15,7 @@ import { AIAudioService, createAIAudioService, iAivioAudioServiceSupported } fro
 import ZegoDigitalHuman from "@/components/ZegoDigitalHuman";
 import ZegoCloudService from "@/lib/zegoService";
 import ThreeAudioVisualizer from "@/components/ThreeAudioVisualizer";
+import { setupZegoCleanupHandlers } from "@/lib/zegoCleanup";
 // Video recording service import removed as per user request
 
 interface StreamingInterviewProps {
@@ -2289,6 +2290,17 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
       }
     };
   }, []); // Empty dependency array - run only once
+
+  // Setup cleanup handlers for browser tab close/unload
+  useEffect(() => {
+    console.log('🔧 [ZEGO-CLEANUP] Setting up cleanup handlers for browser tab close...');
+    const cleanup = setupZegoCleanupHandlers();
+    
+    return () => {
+      console.log('🧹 [ZEGO-CLEANUP] Removing cleanup handlers...');
+      cleanup();
+    };
+  }, []); // Run once on mount
 
   // Load task ID from localStorage on mount
   useEffect(() => {
