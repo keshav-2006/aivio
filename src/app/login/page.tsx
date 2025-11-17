@@ -21,7 +21,7 @@ import {
   SelectContent,
   SelectValue,
 } from '@/components/ui/select'
-import { Briefcase } from 'lucide-react'
+import { Briefcase, ArrowLeft } from 'lucide-react'
 import { authStorage } from '@/lib/authStorage'
 
 const roles = ['candidate', 'recruiter', 'tpo']
@@ -213,10 +213,11 @@ export default function LoginPage() {
           <h1 className="text-xl font-bold text-gray-800 tracking-tight drop-shadow-sm">Aivio</h1>
         </div>
         <button
-          className="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-4 py-2 rounded-lg shadow-md hover:shadow-xl transition-all"
+          className="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-4 py-2 rounded-lg shadow-md hover:shadow-xl transition-all flex items-center justify-center gap-2"
           onClick={() => router.push("/")}
         >
-          Back to Home
+          <ArrowLeft className="w-5 h-5 hidden max-[375px]:inline-block" />
+          <span className="inline-block max-[375px]:hidden">Back to Home</span>
         </button>
       </nav>
 

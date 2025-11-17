@@ -6,6 +6,15 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /* Hide scrollbars while allowing scroll (used for step progress bar) */
+  .no-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
 }
 
 

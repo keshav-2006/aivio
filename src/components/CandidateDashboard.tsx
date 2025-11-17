@@ -74,6 +74,7 @@ const AIDashboard = () => {
     const [downloading, setDownloading] = useState(false);
     const [tpoJobs, setTpoJobs] = useState<TPOAnnouncement[]>([]);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [currentPage, setCurrentPage] = useState('dashboard');
     const [userProfile, setUserProfile] = useState<UserProfile>({});
     const [loadingProfile, setLoadingProfile] = useState(true);
@@ -212,18 +213,18 @@ const AIDashboard = () => {
     ];
 
     const renderDashboardHome = () => (
-        <div className="max-w-6xl mx-auto space-y-8">
+        <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8 px-2 sm:px-4 lg:px-0">
             {/* Profile Header Card */}
             <Card className="bg-white/30 backdrop-blur-xl border-white/40 shadow-2xl overflow-hidden">
                 <div className="relative">
                     {/* Background Pattern */}
                     <div className="absolute inset-0 bg-gradient-to-r from-orange-400/20 to-yellow-400/20"></div>
                     
-                    <CardContent className="relative p-8">
-                        <div className="flex flex-col md:flex-row items-center gap-8">
+                    <CardContent className="relative p-4 sm:p-6 lg:p-8">
+                        <div className="flex flex-col md:flex-row items-center gap-4 sm:gap-6 md:gap-8">
                             {/* Profile Image */}
-                            <div className="relative">
-                                <div className="w-32 h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
+                            <div className="relative flex-shrink-0">
+                                <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
                                     {profileData?.githubProfile?.avatar_url ? (
                                         <img 
                                             src={profileData.githubProfile.avatar_url} 
@@ -231,39 +232,41 @@ const AIDashboard = () => {
                                             className="w-full h-full rounded-full object-cover"
                                         />
                                     ) : (
-                                        <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl font-bold text-orange-600 shadow-inner">
+                                        <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-2xl sm:text-3xl lg:text-4xl font-bold text-orange-600 shadow-inner">
                                             {(profileData?.githubProfile?.name || profileData?.githubProfile?.login || localStorage.getItem('username') || 'U')
                                                 .substring(0, 2)
                                                 .toUpperCase()}
                                         </div>
                                     )}
                                 </div>
-                                <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
-                                    <CheckCircle className="w-5 h-5 text-white" />
+                                <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
+                                    <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" />
                                 </div>
                             </div>
 
                             {/* Profile Info */}
-                            <div className="flex-1 text-center md:text-left">
+                            <div className="flex-1 text-center md:text-left w-full">
                                 {loadingProfile ? (
                                     <>
-                                        <div className="h-8 w-48 bg-orange-200 rounded animate-pulse mb-2"></div>
-                                        <div className="h-6 w-64 bg-orange-200 rounded animate-pulse mb-4"></div>
+                                        <div className="h-6 sm:h-7 md:h-8 w-40 sm:w-48 bg-orange-200 rounded animate-pulse mb-2 mx-auto md:mx-0"></div>
+                                        <div className="h-5 sm:h-6 w-56 sm:w-64 bg-orange-200 rounded animate-pulse mb-4 mx-auto md:mx-0"></div>
                                     </>
                                 ) : (
                                     <>
-                                        <h1 className="text-3xl font-bold text-orange-900 mb-2">
+                                        <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-orange-900 mb-2 break-words">
                                             {profileData?.githubProfile?.name || 
                                              profileData?.resumeData?.personal_info?.name || 
                                              profileData?.githubProfile?.login || 
                                              localStorage.getItem('username') || 
                                              'Candidate'}
                                         </h1>
-                                        <p className="text-xl text-orange-800 mb-4 flex items-center justify-center md:justify-start gap-2">
-                                            <GraduationCap className="w-5 h-5" />
-                                            {profileData?.resumeData?.education?.[0]?.degree || 
-                                             profileData?.githubProfile?.bio || 
-                                             'Computer Science'}
+                                        <p className="text-base sm:text-lg md:text-xl text-orange-800 mb-3 sm:mb-4 flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                                            <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                                            <span className="break-words">
+                                                {profileData?.resumeData?.education?.[0]?.degree || 
+                                                 profileData?.githubProfile?.bio || 
+                                                 'Computer Science'}
+                                            </span>
                                         </p>
                                     </>
                                 )}
@@ -271,25 +274,25 @@ const AIDashboard = () => {
                                 
                                 {/* Contact Information */}
                                 {!loadingProfile && (
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
-                                            <Mail className="w-4 h-4" />
-                                            <span className="text-sm">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
+                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700 text-xs sm:text-sm">
+                                            <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                                            <span className="truncate">
                                                 {profileData?.resumeData?.personal_info?.email || 
                                                  profileData?.githubProfile?.email || 
                                                  localStorage.getItem('email') || 
                                                  'Not provided'}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
-                                            <Phone className="w-4 h-4" />
-                                            <span className="text-sm">
+                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700 text-xs sm:text-sm">
+                                            <Phone className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                                            <span className="truncate">
                                                 {profileData?.resumeData?.personal_info?.phone || 'Not provided'}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700">
-                                            <MapPin className="w-4 h-4" />
-                                            <span className="text-sm">
+                                        <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700 text-xs sm:text-sm sm:col-span-2 md:col-span-1">
+                                            <MapPin className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                                            <span className="truncate">
                                                 {profileData?.resumeData?.personal_info?.location || 
                                                  profileData?.githubProfile?.location || 
                                                  'Not provided'}
@@ -300,21 +303,21 @@ const AIDashboard = () => {
 
                                 {/* Quick Stats */}
                                 {!loadingProfile && (
-                                    <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                                    <div className="flex flex-wrap justify-center md:justify-start gap-2 sm:gap-3 md:gap-4">
                                         {profileData?.resumeData?.education?.[0]?.gpa && (
-                                            <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-3 py-1">
-                                                <Trophy className="w-4 h-4 mr-1" />
+                                            <Badge variant="secondary" className="bg-orange-100/60 text-orange-800 px-2 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm">
+                                                <Trophy className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                                                 GPA: {profileData.resumeData.education[0].gpa}
                                             </Badge>
                                         )}
                                         {profileData?.resumeData?.education?.[0]?.dates && (
-                                            <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-3 py-1">
-                                                <Calendar className="w-4 h-4 mr-1" />
+                                            <Badge variant="secondary" className="bg-blue-100/60 text-blue-800 px-2 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm">
+                                                <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                                                 {profileData.resumeData.education[0].dates}
                                             </Badge>
                                         )}
-                                        <Badge variant="secondary" className="bg-green-100/60 text-green-800 px-3 py-1">
-                                            <Shield className="w-4 h-4 mr-1" />
+                                        <Badge variant="secondary" className="bg-green-100/60 text-green-800 px-2 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm">
+                                            <Shield className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                                             Verified Profile
                                         </Badge>
                                     </div>
@@ -394,20 +397,20 @@ const AIDashboard = () => {
 
             {/* Services Used Section - Tabs */}
             <Card className="bg-white/30 backdrop-blur-xl border-white/40 shadow-2xl">
-                <CardHeader className="pb-6">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center shadow-lg">
-                            <Zap className="w-5 h-5 text-white" />
+                <CardHeader className="pb-4 sm:pb-6 px-4 sm:px-6">
+                    <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+                            <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                         </div>
-                        <div>
-                            <CardTitle className="text-2xl text-orange-900">Services Utilized</CardTitle>
-                            <CardDescription className="text-orange-700">
+                        <div className="min-w-0 flex-1">
+                            <CardTitle className="text-lg sm:text-xl md:text-2xl text-orange-900">Services Utilized</CardTitle>
+                            <CardDescription className="text-xs sm:text-sm text-orange-700">
                                 Track your journey with our AI-powered placement tools
                             </CardDescription>
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-4 sm:px-6 pb-4 sm:pb-6">
                     <ServicesTabs services={servicesUsed} />    
                 </CardContent>
             </Card>
@@ -415,14 +418,14 @@ const AIDashboard = () => {
 
             {/* Activity Summary Card */}
             <Card className="bg-white/30 backdrop-blur-xl border-white/40 shadow-2xl">
-                <CardHeader>
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center shadow-lg">
-                            {/* <Activity className="w-5 h-5 text-white" /> */}
+                <CardHeader className="px-4 sm:px-6 pt-4 sm:pt-6">
+                    <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+                            {/* <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-white" /> */}
                         </div>
-                        <div>
-                            <CardTitle className="text-xl text-orange-900">Recent Activity</CardTitle>
-                            <CardDescription className="text-orange-700">
+                        <div className="min-w-0 flex-1">
+                            <CardTitle className="text-lg sm:text-xl text-orange-900">Recent Activity</CardTitle>
+                            <CardDescription className="text-xs sm:text-sm text-orange-700">
                                 Your latest interactions with our platform
                             </CardDescription>
                         </div>
@@ -479,36 +482,36 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
     const [activeTab, setActiveTab] = useState(0);
     return (
         <div>
-            <div className="flex border-b border-orange-200 mb-4">
+            <div className="flex border-b border-orange-200 mb-3 sm:mb-4 overflow-x-auto no-scrollbar -mx-2 sm:mx-0 px-2 sm:px-0">
                 {services.map((service:any, idx:any) => (
                     <button
                         key={service.name}
-                        className={`px-6 py-2 font-medium text-orange-900 transition-all duration-200 focus:outline-none ${activeTab === idx ? 'border-b-4 border-orange-500 bg-white/50' : 'hover:bg-orange-100/40'}`}
+                        className={`px-3 sm:px-4 md:px-6 py-2 font-medium text-orange-900 transition-all duration-200 focus:outline-none whitespace-nowrap flex-shrink-0 ${activeTab === idx ? 'border-b-4 border-orange-500 bg-white/50' : 'hover:bg-orange-100/40'}`}
                         onClick={() => {
                             setActiveTab(idx);
                             // navigateToPage(service.href);
                         }}
                     >
-                        <span className="flex items-center gap-2">
-                            {React.createElement(service.icon, { className: "w-5 h-5" })}
-                            {service.name}
+                        <span className="flex items-center gap-1 sm:gap-2">
+                            {React.createElement(service.icon, { className: "w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" })}
+                            <span className="text-xs sm:text-sm md:text-base">{service.name}</span>
                         </span>
                     </button>
                 ))}
             </div>
-            <div className="p-6 bg-white/40 rounded-xl shadow-lg border border-white/50">
-                <div className="flex items-start gap-4">
-                    <div className={`w-12 h-12 bg-gradient-to-br ${services[activeTab].color} rounded-lg flex items-center justify-center shadow-lg`}>
-                        {React.createElement(services[activeTab].icon, { className: "w-6 h-6 text-white" })}
+            <div className="p-4 sm:p-5 md:p-6 bg-white/40 rounded-xl shadow-lg border border-white/50">
+                <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
+                    <div className={`w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br ${services[activeTab].color} rounded-lg flex items-center justify-center shadow-lg flex-shrink-0`}>
+                        {React.createElement(services[activeTab].icon, { className: "w-5 h-5 sm:w-6 sm:h-6 text-white" })}
                     </div>
-                    <div className="flex-1">
-                        <div className="flex items-center justify-between mb-2">
-                            <h3 className="font-bold text-orange-900">{services[activeTab].name}</h3>
-                            <Badge variant="secondary" className="bg-green-100/60 text-green-700 text-xs">
+                    <div className="flex-1 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 gap-2">
+                            <h3 className="font-bold text-orange-900 text-base sm:text-lg break-words">{services[activeTab].name}</h3>
+                            <Badge variant="secondary" className="bg-green-100/60 text-green-700 text-xs w-fit">
                                 {services[activeTab].status}
                             </Badge>
                         </div>
-                        <p className="text-orange-700 text-sm mb-3 leading-relaxed">
+                        <p className="text-orange-700 text-xs sm:text-sm mb-3 leading-relaxed break-words">
                             {services[activeTab].description}
                         </p>
                         {/* <div className="flex items-center gap-2 text-xs text-orange-600">
@@ -523,36 +526,65 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
 }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-orange-300 via-amber-400 to-yellow-500 flex">
+        <div className="min-h-screen bg-gradient-to-br from-orange-300 via-amber-400 to-yellow-500 flex relative">
+            {/* Mobile Overlay */}
+            {mobileMenuOpen && (
+                <div 
+                    className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
+                    onClick={() => setMobileMenuOpen(false)}
+                />
+            )}
+
             {/* Sidebar */}
-            <div className={`${sidebarCollapsed ? 'w-16' : 'w-64'} bg-white/20 backdrop-blur-xl border-r border-white/30 shadow-lg transition-all duration-300 flex flex-col`}>
+            <div className={`
+                fixed lg:static inset-y-0 left-0 z-50
+                ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+                ${sidebarCollapsed && !mobileMenuOpen ? 'w-64 lg:w-16' : 'w-64'}
+                bg-white/20 backdrop-blur-xl border-r border-white/30 shadow-lg transition-all duration-300 flex flex-col
+            `}>
                 {/* Logo & Toggle */}
-                <div className="p-4 border-b border-white/30 flex items-center justify-between">
+                <div className="p-3 sm:p-4 border-b border-white/30 flex items-center justify-between">
                     {!sidebarCollapsed && (
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-md">
-                                <span className="text-white font-bold text-lg">🎓</span>
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                            <div className="w-7 h-7 sm:w-8 sm:h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-md flex-shrink-0">
+                                <span className="text-white font-bold text-base sm:text-lg">🎓</span>
                             </div>
-                            <span className="font-bold text-orange-900">Candidate Portal</span>
+                            <span className="font-bold text-orange-900 text-sm sm:text-base truncate">Candidate Portal</span>
                         </div>
                     )}
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                        className="hover:bg-white/20 text-orange-900"
-                    >
-                        {sidebarCollapsed ? <Menu className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        {!sidebarCollapsed && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="lg:hidden hover:bg-white/20 text-orange-900"
+                            >
+                                <X className="w-4 h-4" />
+                            </Button>
+                        )}
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                                setSidebarCollapsed(!sidebarCollapsed);
+                                setMobileMenuOpen(false);
+                            }}
+                            className="hidden lg:flex hover:bg-white/20 text-orange-900"
+                        >
+                            {sidebarCollapsed ? <Menu className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Navigation */}
-                <nav className="flex-1 p-4">
-                    <div className="space-y-2">
+                <nav className="flex-1 p-2 sm:p-3 md:p-4 overflow-y-auto">
+                    <div className="space-y-1 sm:space-y-2">
                         {sidebarItems.map((item) => (
                             <button
                                 key={item.id}
                                 onClick={() => {
+                                    setMobileMenuOpen(false);
                                     if (item.id === 'dashboard') {
                                         setCurrentPage('dashboard');
                                     } else if (item.modal) {
@@ -561,15 +593,15 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
                                         navigateToPage(item.href);
                                     }
                                 }}
-                                className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 hover:bg-white/20 group ${
+                                className={`w-full flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-2 sm:py-3 rounded-lg transition-all duration-200 hover:bg-white/20 group ${
                                     currentPage === item.id ? 'bg-white/30 border border-white/50 text-orange-900 shadow-md' : 'text-orange-800 hover:text-orange-900'
                                 }`}
                             >
-                                <item.icon className={`w-5 h-5 transition-transform duration-200 ${
+                                <item.icon className={`w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 flex-shrink-0 ${
                                     currentPage === item.id ? 'text-orange-700' : 'text-orange-600'
                                 }`} />
                                 {!sidebarCollapsed && (
-                                    <span className="font-medium">
+                                    <span className="font-medium text-sm sm:text-base truncate">
                                         {item.label}
                                     </span>
                                 )}
@@ -579,14 +611,14 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
                 </nav>
 
                 {/* Logout */}
-                <div className="p-4 border-t border-white/30">
+                <div className="p-2 sm:p-3 md:p-4 border-t border-white/30">
                     <button
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 hover:bg-red-100/30 text-orange-800 hover:text-red-700 group"
+                        className="w-full flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-2 sm:py-3 rounded-lg transition-all duration-200 hover:bg-red-100/30 text-orange-800 hover:text-red-700 group"
                     >
-                        <LogOut className="w-5 h-5 text-orange-600 group-hover:text-red-600 transition-colors duration-200" />
+                        <LogOut className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 group-hover:text-red-600 transition-colors duration-200 flex-shrink-0" />
                         {!sidebarCollapsed && (
-                            <span className="font-medium">
+                            <span className="font-medium text-sm sm:text-base">
                                 Logout
                             </span>
                         )}
@@ -595,19 +627,29 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
             </div>
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 flex flex-col min-w-0 lg:ml-0">
                 {/* Header */}
-                <header className="bg-white/20 backdrop-blur-md border-b border-white/30 px-6 py-4 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h1 className="text-2xl font-bold text-orange-900">
-                                Candidate Dashboard
-                            </h1>
+                <header className="bg-white/20 backdrop-blur-md border-b border-white/30 px-3 sm:px-4 md:px-6 py-3 sm:py-4 shadow-sm sticky top-0 z-30">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setMobileMenuOpen(true)}
+                                className="lg:hidden hover:bg-white/20 text-orange-900 flex-shrink-0"
+                            >
+                                <Menu className="w-5 h-5" />
+                            </Button>
+                            <div className="min-w-0">
+                                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-orange-900 truncate">
+                                    Candidate Dashboard
+                                </h1>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
                             <Button
                                 onClick={handleLogout}
-                                className="bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md hover:shadow-lg hover:scale-105 transition-all duration-300 px-6"
+                                className="bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md hover:shadow-lg hover:scale-105 transition-all duration-300 px-3 sm:px-4 md:px-6 text-xs sm:text-sm md:text-base"
                             >
                                 Logout
                             </Button>
@@ -616,36 +658,37 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
                 </header>
 
                 {/* Content */}
-                <main className="flex-1 p-6 overflow-auto">
+                <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-auto">
                     {renderDashboardHome()}
                 </main>
                 {/* Interview Report Modal */}
                 {showReportModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-                        <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md relative">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="bg-white rounded-xl sm:rounded-2xl shadow-2xl p-4 sm:p-6 md:p-8 w-full max-w-md relative max-h-[90vh] overflow-y-auto">
                             <button
-                                className="absolute top-4 right-4 text-orange-600 hover:text-red-600"
+                                className="absolute top-3 right-3 sm:top-4 sm:right-4 text-orange-600 hover:text-red-600 z-10"
                                 onClick={() => setShowReportModal(false)}
                             >
-                                <X className="w-6 h-6" />
+                                <X className="w-5 h-5 sm:w-6 sm:h-6" />
                             </button>
-                            <h2 className="text-2xl font-bold text-orange-900 mb-4 flex items-center gap-2">
-                                <BarChart3 className="w-6 h-6 text-orange-500" /> Interview Report
+                            <h2 className="text-xl sm:text-2xl font-bold text-orange-900 mb-3 sm:mb-4 flex items-center gap-2 pr-8">
+                                <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500 flex-shrink-0" /> 
+                                <span>Interview Report</span>
                             </h2>
-                            <div className="mb-6">
-                                <label className="block text-orange-800 font-medium mb-2">Enter Interview ID</label>
+                            <div className="mb-4 sm:mb-6">
+                                <label className="block text-orange-800 font-medium mb-2 text-sm sm:text-base">Enter Interview ID</label>
                                 <input
                                     type="text"
                                     value={interviewId}
                                     onChange={e => setInterviewId(e.target.value)}
-                                    className="w-full border border-orange-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                                    className="w-full border border-orange-300 rounded-lg px-3 sm:px-4 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-orange-400"
                                     placeholder="Interview ID"
                                 />
                             </div>
 
                             
                             <Button
-                            className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-md hover:shadow-xl transition-all duration-300"
+                            className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-md hover:shadow-xl transition-all duration-300 text-sm sm:text-base py-2 sm:py-2.5"
                             disabled={!interviewId || downloading}
                             // onClick={async () => {
                             //     if (!interviewId) return;
@@ -785,9 +828,9 @@ function ServicesTabs({ services }: { services: any }, navigateToPage: any) {
             </div>
 
             {/* Help Button */}
-            <div className="fixed bottom-6 right-6">
-                <Button className="rounded-full w-12 h-12 bg-blue-500/70 hover:bg-blue-600/80 backdrop-blur-sm shadow-xl hover:shadow-2xl hover:scale-110 transition-all duration-300 group border-0">
-                    <HelpCircle className="w-5 h-5 text-white group-hover:scale-110 group-hover:rotate-12 transition-all duration-300" />
+            <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-20">
+                <Button className="rounded-full w-10 h-10 sm:w-12 sm:h-12 bg-blue-500/70 hover:bg-blue-600/80 backdrop-blur-sm shadow-xl hover:shadow-2xl hover:scale-110 transition-all duration-300 group border-0">
+                    <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-white group-hover:scale-110 group-hover:rotate-12 transition-all duration-300" />
                 </Button>
             </div>
         </div>
