@@ -28,9 +28,9 @@ const ProfileBuilder = () => {
 
   const steps = [
     { id: 1, title: "Start", status: "completed" as const },
-    { id: 2, title: "Profile", status: "current" as const },
-    { id: 3, title: "Interview Type", status: "upcoming" as const },
-    { id: 4, title: "Settings", status: "upcoming" as const },
+    { id: 2, title: "Interview Type", status: "completed" as const },
+    { id: 3, title: "Profile", status: "current" as const },
+    { id: 4, title: "Permissions", status: "upcoming" as const },
     { id: 5, title: "Interview", status: "upcoming" as const },
   ];
 
@@ -177,12 +177,13 @@ const ProfileBuilder = () => {
   };
 
   const handleContinue = () => {
-    // Direct navigation to interview type page - no alerts
+    // Navigate to profile interview setup page for role/duration selection
+    // ProfileInterviewSetup will then navigate to permissions setup
     try {
-      router.push('/interview-type');
+      router.push('/profile-interview-setup');
     } catch {
       // Fallback navigation method
-      router.push('/interview-type');
+      router.push('/profile-interview-setup');
     }
   };
 
@@ -200,7 +201,7 @@ const ProfileBuilder = () => {
   if (profileBuilt) {
     return (
   <div className="min-h-screen bg-gradient-to-br from-yellow-100 via-yellow-200 to-orange-200">
-          <StepIndicator steps={steps} currentStep={2} />
+          <StepIndicator steps={steps} currentStep={3} />
 
           <div className="flex items-center justify-center px-4 py-12">
             <Card className="w-full max-w-2xl p-12 text-center bg-gradient-to-br from-yellow-50 via-yellow-100 to-orange-100/80 backdrop-blur-sm shadow-2xl border border-yellow-200">

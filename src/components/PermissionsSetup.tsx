@@ -40,13 +40,27 @@ const PermissionsSetup = () => {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number>();
 
-  const steps = [
-    { id: 1, title: "Start", status: "completed" as const },
-    { id: 2, title: "Profile", status: "completed" as const },
-    { id: 3, title: "Interview Type", status: "completed" as const },
-    { id: 4, title: "Permissions", status: "current" as const },
-    { id: 5, title: "Interview", status: "upcoming" as const },
-  ];
+  // Determine interview type to show correct steps
+  const interviewType = typeof window !== 'undefined' 
+    ? (localStorage.getItem('interview_type') || localStorage.getItem('type') || 'domain')
+    : 'domain';
+  
+  const isProfileBased = interviewType === 'profile';
+  
+  const steps = isProfileBased
+    ? [
+        { id: 1, title: "Start", status: "completed" as const },
+        { id: 2, title: "Interview Type", status: "completed" as const },
+        { id: 3, title: "Profile", status: "completed" as const },
+        { id: 4, title: "Permissions", status: "current" as const },
+        { id: 5, title: "Interview", status: "upcoming" as const },
+      ]
+    : [
+        { id: 1, title: "Start", status: "completed" as const },
+        { id: 2, title: "Interview Type", status: "completed" as const },
+        { id: 3, title: "Permissions", status: "current" as const },
+        { id: 4, title: "Interview", status: "upcoming" as const },
+      ];
 
 
   const startMicrophoneTest = async () => {
@@ -303,7 +317,7 @@ const PermissionsSetup = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-200 via-yellow-200 to-orange-300">
-      <StepIndicator steps={steps} currentStep={4} />
+      <StepIndicator steps={steps} currentStep={isProfileBased ? 4 : 3} />
       
       <div className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-4xl space-y-8">

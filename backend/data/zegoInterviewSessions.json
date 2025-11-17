@@ -42,5 +42,49 @@
     "activity_status": "inactive",
     "created_at": "2025-11-13T11:45:29.059Z",
     "updated_at": "2025-11-13T11:45:57.708Z"
+  },
+  {
+    "id": "1763377166089",
+    "interview_session_id": "691afad8f761e121ab33d92a_1763377130228",
+    "zego_digital_human_task_id": "a38e8e9c-5d9b-4bf3-83df-ab115a7b8b0a",
+    "digital_human_id": "4e02cf13-c4e8-43a9-b1a5-d52fe6934e91",
+    "room_id": "interview_691afad8f761e121ab33d92a_1763377130228",
+    "stream_id": "dh_stream_1763377165677",
+    "activity_status": "inactive",
+    "created_at": "2025-11-17T10:59:26.089Z",
+    "updated_at": "2025-11-17T10:59:33.635Z"
+  },
+  {
+    "id": "1763377503762",
+    "interview_session_id": "691afad8f761e121ab33d92a_1763377367530",
+    "zego_digital_human_task_id": "618ceb92-138d-47a1-a175-1b7cad6729da",
+    "digital_human_id": "4eed6a8b-c0a8-4607-a4bd-636baf3a4684",
+    "room_id": "interview_691afad8f761e121ab33d92a_1763377367530",
+    "stream_id": "dh_stream_1763377503349",
+    "activity_status": "inactive",
+    "created_at": "2025-11-17T11:05:03.762Z",
+    "updated_at": "2025-11-17T11:05:46.416Z"
+  },
+  {
+    "id": "1763377621625",
+    "interview_session_id": "691afad8f761e121ab33d92a_1763377575895",
+    "zego_digital_human_task_id": "b2797df6-f257-4c2f-bb18-cc2459efdc42",
+    "digital_human_id": "4eed6a8b-c0a8-4607-a4bd-636baf3a4684",
+    "room_id": "interview_691afad8f761e121ab33d92a_1763377575895",
+    "stream_id": "dh_stream_1763377620184",
+    "activity_status": "inactive",
+    "created_at": "2025-11-17T11:07:01.625Z",
+    "updated_at": "2025-11-17T11:08:05.444Z"
+  },
+  {
+    "id": "1763377839854",
+    "interview_session_id": "691afad8f761e121ab33d92a_1763377783436",
+    "zego_digital_human_task_id": "5c94eae8-2282-40ad-9389-17d896e62c9b",
+    "digital_human_id": "4e02cf13-c4e8-43a9-b1a5-d52fe6934e91",
+    "room_id": "interview_691afad8f761e121ab33d92a_1763377783436",
+    "stream_id": "dh_stream_1763377839446",
+    "activity_status": "inactive",
+    "created_at": "2025-11-17T11:10:39.854Z",
+    "updated_at": "2025-11-17T11:17:30.400Z"
   }
 ]

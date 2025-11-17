@@ -12,23 +12,29 @@ const InterviewType = () => {
   
   const steps = [
     { id: 1, title: "Start", status: "completed" as const },
-    { id: 2, title: "Profile", status: "completed" as const },
-    { id: 3, title: "Interview Type", status: "current" as const },
-    { id: 4, title: "Settings", status: "upcoming" as const },
-    { id: 5, title: "Interview", status: "upcoming" as const },
+    { id: 2, title: "Interview Type", status: "current" as const },
+    { id: 3, title: "Permissions", status: "upcoming" as const },
+    { id: 4, title: "Interview", status: "upcoming" as const },
   ];
 
-  const handleProfileBased = () => {
+  const handleDomainBased = () => {
+    // Store interview type and navigate to domain interview setup
+    // DomainInterviewSetup1 will handle domain/role selection and then navigate to permissions setup
+    localStorage.setItem('interview_type', 'domain');
+    localStorage.setItem('type', 'domain');
     router.push("/domain-interview-setup");
   };
 
-  const handleDomainBased = () => {
-    router.push("/profile-interview-setup");
+  const handleProfileBased = () => {
+    // Store interview type and navigate to profile builder
+    localStorage.setItem('interview_type', 'profile');
+    localStorage.setItem('type', 'profile');
+    router.push("/profile-builder");
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-200 via-yellow-200 to-orange-300">
-      <StepIndicator steps={steps} currentStep={3} />
+      <StepIndicator steps={steps} currentStep={2} />
       
       <div className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-4xl">
@@ -80,7 +86,7 @@ const InterviewType = () => {
 
                 <Button
                   size="lg"
-                  onClick={handleProfileBased}
+                  onClick={handleDomainBased}
                   className="w-full bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white shadow-lg group-hover:shadow-xl group-hover:shadow-yellow-500/25 transition-all duration-300 mt-auto"
                 >
                   Go to Domain Based Interview
@@ -126,7 +132,7 @@ const InterviewType = () => {
                 <Button
                   // variant="interview"
                   size="lg"
-                  onClick={handleDomainBased}
+                  onClick={handleProfileBased}
                   className="w-full bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white shadow-lg group-hover:shadow-xl group-hover:shadow-yellow-500/25 transition-all duration-300 mt-auto"
                 >
                   Go to  Profile Based Interview

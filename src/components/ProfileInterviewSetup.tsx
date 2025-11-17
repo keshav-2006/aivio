@@ -45,10 +45,11 @@ const ProfileInterviewSetup = () => {
 
   const steps = [
     { id: 1, title: "Start", status: "completed" as const },
-    { id: 2, title: "Profile", status: "completed" as const },
-    { id: 3, title: "Interview Type", status: "completed" as const },
-    { id: 4, title: "Settings", status: "current" as const },
-    { id: 5, title: "Interview", status: "upcoming" as const },
+    { id: 2, title: "Interview Type", status: "completed" as const },
+    { id: 3, title: "Profile", status: "completed" as const },
+    { id: 4, title: "Role Setup", status: "current" as const },
+    { id: 5, title: "Permissions", status: "upcoming" as const },
+    { id: 6, title: "Interview", status: "upcoming" as const },
   ];
 
   const timeOptions = [

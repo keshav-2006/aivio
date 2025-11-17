@@ -17,7 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { Briefcase, Eye, EyeOff } from "lucide-react";
+import { Briefcase, Eye, EyeOff, Upload, X } from "lucide-react";
 
 // Role Definitions
 // const roles = ["Candidate", "Student", "TPO", "Recruiter", "Admin"] as const;
@@ -33,6 +33,11 @@ const commonSchema = z.object({
   username: z.string().min(3, "Username is required"),
   identifier: z.string().email("Invalid email format"),
   password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().min(6, "Please confirm your password"),
+  mobileNumber: z.string().min(10, "Mobile number must be at least 10 digits").regex(/^[0-9+\-\s()]+$/, "Invalid mobile number format"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
 });
 
 const roleSchemas = {
@@ -61,6 +66,10 @@ export default function RegistrationPage() {
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<Role | "">("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   type FormValues = z.infer<typeof commonSchema> & {
     collegeName?: string;
     instituteCode?: string;
@@ -77,6 +86,8 @@ export default function RegistrationPage() {
       username: "",
       identifier: "",
       password: "",
+      confirmPassword: "",
+      mobileNumber: "",
       // collegeName: "",
       // instituteCode: "",
       // collegeYearStart: "",
@@ -97,12 +108,43 @@ export default function RegistrationPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onSubmit = async (data: any) => {
     try {
+      let photoUrl = "";
+
+      // Upload photo if provided
+      if (photoFile) {
+        setUploadingPhoto(true);
+        try {
+          const formData = new FormData();
+          formData.append('image', photoFile);
+          formData.append('photo_type', 'profile');
+
+          const uploadRes = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_NODE_URL}/api/upload-photo`, {
+            method: 'POST',
+            body: formData,
+          });
+
+          if (uploadRes.ok) {
+            const uploadData = await uploadRes.json();
+            photoUrl = uploadData.data?.secure_url || uploadData.data?.url || "";
+          } else {
+            console.warn('Photo upload failed, continuing without photo');
+          }
+        } catch (uploadError) {
+          console.error('Photo upload error:', uploadError);
+          // Continue registration even if photo upload fails
+        } finally {
+          setUploadingPhoto(false);
+        }
+      }
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const userPayload: any = {
         name: data.name,
         username: data.username,
         email: data.identifier,
         password: data.password,
+        mobileNumber: data.mobileNumber,
+        photoUrl: photoUrl,
         role: selectedRole?.toLowerCase() || "candidate",
         isVerified: false,
         verificationToken: Math.random().toString(36).substring(2, 15),
@@ -147,9 +189,43 @@ export default function RegistrationPage() {
       // router.push(`/dashboard/${role.toLowerCase()}/${userId}`);
       router.push("/login");
       reset();
+      setPhotoPreview(null);
+      setPhotoFile(null);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       toast.error(error.message);
+    }
+  };
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please select an image file');
+        return;
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Image size should be less than 5MB');
+        return;
+      }
+      setPhotoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    // Reset the file input
+    const fileInput = document.getElementById('photo-upload') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
     }
   };
 
@@ -192,6 +268,76 @@ export default function RegistrationPage() {
           </button>
         </div>
         {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
+
+        <Label>Confirm Password</Label>
+        <div className="relative">
+          <Input 
+            type={showConfirmPassword ? "text" : "password"} 
+            {...register("confirmPassword")} 
+            placeholder="Confirm password" 
+            className="pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+          >
+            {showConfirmPassword ? (
+              <EyeOff className="h-5 w-5" />
+            ) : (
+              <Eye className="h-5 w-5" />
+            )}
+          </button>
+        </div>
+        {errors.confirmPassword && <p className="text-sm text-red-500">{errors.confirmPassword.message}</p>}
+
+        <Label>Mobile Number</Label>
+        <Input 
+          {...register("mobileNumber")} 
+          placeholder="Enter mobile number (e.g., +1234567890)" 
+          type="tel"
+        />
+        {errors.mobileNumber && <p className="text-sm text-red-500">{errors.mobileNumber.message}</p>}
+
+        <Label>Upload Photo</Label>
+        <div className="space-y-2">
+          {photoPreview ? (
+            <div className="relative">
+              <img 
+                src={photoPreview} 
+                alt="Profile preview" 
+                className="w-32 h-32 object-cover rounded-full border-2 border-yellow-400 mx-auto"
+              />
+              <button
+                type="button"
+                onClick={handleRemovePhoto}
+                className="absolute top-0 right-0 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                aria-label="Remove photo"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-yellow-400 rounded-lg cursor-pointer bg-white/60 hover:bg-white/80 transition-colors">
+              <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                <Upload className="w-8 h-8 mb-2 text-yellow-600" />
+                <p className="mb-2 text-sm text-gray-600">
+                  <span className="font-semibold">Click to upload</span> or drag and drop
+                </p>
+                <p className="text-xs text-gray-500">PNG, JPG, GIF (MAX. 5MB)</p>
+              </div>
+              <input
+                id="photo-upload"
+                type="file"
+                className="hidden"
+                accept="image/*"
+                onChange={handlePhotoChange}
+              />
+            </label>
+          )}
+        </div>
+        {errors.photo && <p className="text-sm text-red-500">{errors.photo.message}</p>}
 
         {/* {(selectedRole === "Student" || selectedRole === "TPO") && (
           <>
@@ -282,10 +428,11 @@ export default function RegistrationPage() {
               {renderFields()}
               {selectedRole && (
                 <Button
-                  className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold shadow-md hover:shadow-xl transition-all"
+                  className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold shadow-md hover:shadow-xl transition-all disabled:opacity-50"
                   type="submit"
+                  disabled={uploadingPhoto}
                 >
-                  Register as {selectedRole}
+                  {uploadingPhoto ? "Uploading Photo..." : `Register as ${selectedRole}`}
                 </Button>
               )}
             </form>

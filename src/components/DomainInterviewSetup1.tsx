@@ -45,9 +45,9 @@ const DomainInterviewSetup1 = () => {
 
   const steps = [
     { id: 1, title: "Start", status: "completed" as const },
-    { id: 2, title: "Profile", status: "completed" as const },
-    { id: 3, title: "Interview Type", status: "completed" as const },
-    { id: 4, title: "Settings", status: "current" as const },
+    { id: 2, title: "Interview Type", status: "completed" as const },
+    { id: 3, title: "Domain Setup", status: "current" as const },
+    { id: 4, title: "Permissions", status: "upcoming" as const },
     { id: 5, title: "Interview", status: "upcoming" as const },
   ];
 
@@ -167,7 +167,7 @@ const DomainInterviewSetup1 = () => {
 
   return (
       <div className="min-h-screen bg-gradient-to-br from-orange-200 via-yellow-200 to-orange-300">
-        <StepIndicator steps={steps} currentStep={4} />
+        <StepIndicator steps={steps} currentStep={3} />
 
         <div className="flex items-center justify-center px-4 py-12">
           <Card className="w-full max-w-2xl bg-white/90 backdrop-blur-sm shadow-2xl border border-white/20">

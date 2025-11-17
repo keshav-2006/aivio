@@ -88,7 +88,9 @@ export default function LoginPage() {
       }
 
       const { user, token, meta } = data.data;
-      console.log('✅ [Login] Login successful, user:', user);
+      console.log('✅ [Login] Login successful, user object from response:', user);
+      console.log('✅ [Login] User photoUrl:', user?.photoUrl);
+      console.log('✅ [Login] User mobileNumber:', user?.mobileNumber);
 
       if (!token) {
         console.error('❌ [Login] Token missing in response');
@@ -116,33 +118,76 @@ export default function LoginPage() {
         storage.setItem("tokenExpiresAt", String(meta.expiresAt));
       }
 
+      // ✅ Store user object from response (has all fields including photoUrl and mobileNumber)
+      if (user) {
+        storage.setItem("userObject", JSON.stringify(user));
+        console.log('✅ [Login] Stored user object:', user);
+      }
+
       // ✅ Decode token and store all information in selected storage
       try {
         const payloadBase64 = token.split(".")[1];
         const payload = JSON.parse(atob(payloadBase64));
         console.log("Decoded Token Payload:", payload);
+        console.log("Token payload photoUrl:", payload.photoUrl);
+        console.log("Token payload mobileNumber:", payload.mobileNumber);
         
         // Store all token payload data
         storage.setItem("userData", JSON.stringify(payload));
         
-        // Store individual fields for easy access
-        if (payload.email) storage.setItem("email", payload.email);
-        if (payload.userId) storage.setItem("userId", payload.userId);
-        if (payload.role) storage.setItem("userRole", payload.role);
-        if (payload.username) storage.setItem("username", payload.username);
-        if (payload.name) storage.setItem("name", payload.name);
+        // Store individual fields for easy access - use user object as fallback
+        if (payload.email || user?.email) storage.setItem("email", payload.email || user.email);
+        if (payload.userId || user?._id) storage.setItem("userId", payload.userId || user._id);
+        if (payload.role || user?.role) storage.setItem("userRole", payload.role || user.role);
+        if (payload.username || user?.username) storage.setItem("username", payload.username || user.username);
+        if (payload.name || user?.name) storage.setItem("name", payload.name || user.name);
+        
+        // Store photoUrl and mobileNumber - prefer user object, then token payload
+        // Handle null/undefined/empty string values
+        const photoUrl = user?.photoUrl !== undefined ? user.photoUrl : (payload.photoUrl !== undefined ? payload.photoUrl : null);
+        const mobileNumber = user?.mobileNumber !== undefined ? user.mobileNumber : (payload.mobileNumber !== undefined ? payload.mobileNumber : null);
+        
+        // Store even if null (so we know the field exists, just empty)
+        if (photoUrl !== null && photoUrl !== undefined && photoUrl !== '') {
+          storage.setItem("photoUrl", photoUrl);
+          console.log('✅ [Login] Stored photoUrl:', photoUrl);
+        } else {
+          // Remove if it was previously set but now null
+          storage.removeItem("photoUrl");
+          console.log('⚠️ [Login] photoUrl is null/empty, not storing');
+        }
+        
+        if (mobileNumber !== null && mobileNumber !== undefined && mobileNumber !== '') {
+          storage.setItem("mobileNumber", mobileNumber);
+          console.log('✅ [Login] Stored mobileNumber:', mobileNumber);
+        } else {
+          // Remove if it was previously set but now null
+          storage.removeItem("mobileNumber");
+          console.log('⚠️ [Login] mobileNumber is null/empty, not storing');
+        }
+        
         if (payload.iat) storage.setItem("tokenIssuedAt", payload.iat.toString());
         if (payload.exp) storage.setItem("tokenExpiresAt", payload.exp.toString());
         
         // Store any other fields that might be in the token
         Object.keys(payload).forEach(key => {
-          if (!['email', 'userId', 'role', 'username', 'name', 'iat', 'exp'].includes(key)) {
+          if (!['email', 'userId', 'role', 'username', 'name', 'photoUrl', 'mobileNumber', 'iat', 'exp'].includes(key)) {
             storage.setItem(`token_${key}`, JSON.stringify(payload[key]));
           }
         });
       } catch (error) {
         console.error("Error decoding token:", error);
         // Still proceed with login even if token decoding fails
+        // Store user object directly as fallback
+        if (user) {
+          if (user.email) storage.setItem("email", user.email);
+          if (user._id) storage.setItem("userId", user._id);
+          if (user.role) storage.setItem("userRole", user.role);
+          if (user.username) storage.setItem("username", user.username);
+          if (user.name) storage.setItem("name", user.name);
+          if (user.photoUrl) storage.setItem("photoUrl", user.photoUrl);
+          if (user.mobileNumber) storage.setItem("mobileNumber", user.mobileNumber);
+        }
       }
 
       // ✅ Navigate to dashboard

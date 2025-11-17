@@ -32,6 +32,8 @@ function generateJwt(user) {
     email: user.email,
     username: user.username,
     name: user.name,
+    photoUrl: user.photoUrl || null,
+    mobileNumber: user.mobileNumber || null,
   };
 
   const token = jwt.sign(payload, secret, { expiresIn });

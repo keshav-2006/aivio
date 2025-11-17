@@ -118,6 +118,8 @@ app.post('/api/auth/register', async (req, res) => {
       email,
       identifier,
       password,
+      mobileNumber,
+      photoUrl,
       role = 'candidate',
       verificationToken,
       isVerified,
@@ -156,6 +158,8 @@ app.post('/api/auth/register', async (req, res) => {
       name: name.trim(),
       username: resolvedUsername,
       email: resolvedEmail,
+      mobileNumber: mobileNumber?.trim() || null,
+      photoUrl: photoUrl?.trim() || null,
       role: (role || 'candidate').toLowerCase(),
       passwordHash,
       isVerified: typeof isVerified === 'boolean' ? isVerified : true,
@@ -163,6 +167,15 @@ app.post('/api/auth/register', async (req, res) => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
+
+    console.log('✅ [AUTH] Registering new user with data:', {
+      name: newUser.name,
+      email: newUser.email,
+      username: newUser.username,
+      mobileNumber: newUser.mobileNumber,
+      photoUrl: newUser.photoUrl,
+      role: newUser.role
+    });
 
     users.push(newUser);
     await saveUsers(users);
@@ -219,7 +232,24 @@ app.post('/api/auth/login', async (req, res) => {
       });
     }
 
+    console.log('✅ [AUTH] Login successful, user data:', {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      username: user.username,
+      mobileNumber: user.mobileNumber,
+      photoUrl: user.photoUrl,
+      role: user.role
+    });
+
     const tokenData = generateJwt(user);
+    
+    console.log('✅ [AUTH] JWT token generated, payload includes:', {
+      userId: user._id,
+      email: user.email,
+      mobileNumber: user.mobileNumber,
+      photoUrl: user.photoUrl
+    });
 
     return res.json({
       success: true,
@@ -1454,6 +1484,13 @@ app.post('/api/upload-photo', upload.single('image'), async (req, res) => {
     const photoType = req.body.photo_type || 'unknown';
     const timestamp = Date.now();
 
+    // Determine folder and public_id based on photo type
+    const isProfilePhoto = photoType === 'profile';
+    const folder = isProfilePhoto ? 'profile-photos' : 'interview-photos';
+    const publicId = isProfilePhoto 
+      ? `profile-photos/profile_${timestamp}` 
+      : `interview-photos/${interviewId}/${photoType}_${timestamp}`;
+
     console.log('📤 [BACKEND] Starting Cloudinary upload for photo:', {
       originalname,
       mimetype,
@@ -1461,7 +1498,8 @@ app.post('/api/upload-photo', upload.single('image'), async (req, res) => {
       sizeInMB: Math.round(buffer.length / 1024 / 1024 * 100) / 100,
       interviewId,
       photoType,
-      cloudinaryFolder: 'interview-photos'
+      cloudinaryFolder: folder,
+      isProfilePhoto
     });
 
     // Upload to Cloudinary
@@ -1469,8 +1507,8 @@ app.post('/api/upload-photo', upload.single('image'), async (req, res) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           resource_type: 'image',
-          folder: 'interview-photos',
-          public_id: `interview-photos/${interviewId}/${photoType}_${timestamp}`,
+          folder: folder,
+          public_id: publicId,
           overwrite: true,
           format: 'jpg',
         },

@@ -13,10 +13,9 @@ const Welcome = () => {
 
   const steps = [
     { id: 1, title: "Start", status: "current" as const },
-    { id: 2, title: "Permissions", status: "upcoming" as const },
-    { id: 3, title: "Terms", status: "upcoming" as const },
-    { id: 4, title: "Test", status: "upcoming" as const },
-    { id: 5, title: "Interview", status: "upcoming" as const },
+    { id: 2, title: "Interview Type", status: "upcoming" as const },
+    { id: 3, title: "Permissions", status: "upcoming" as const },
+    { id: 4, title: "Interview", status: "upcoming" as const },
   ];
 
   const handleGoToDashboard = () => {
@@ -44,7 +43,7 @@ const Welcome = () => {
   };
 
   const handleBeginInterview = () => {
-    router.push("/profile-builder");
+    router.push("/interview-type");
   };
 
   return (

@@ -57,6 +57,8 @@ interface UserProfile {
     name?: string;
     email?: string;
     phone?: string;
+    mobileNumber?: string;
+    photoUrl?: string;
     location?: string;
     education?: string;
     degree?: string;
@@ -84,6 +86,74 @@ const AIDashboard = () => {
     // Load profile data from localStorage on mount
     useEffect(() => {
         try {
+            // Load user profile data - try multiple sources
+            const userObjectStr = localStorage.getItem('userObject');
+            const userDataStr = localStorage.getItem('userData');
+            const directPhotoUrl = localStorage.getItem('photoUrl');
+            const directMobileNumber = localStorage.getItem('mobileNumber');
+            
+            console.log('📋 [CandidateDashboard] Loading profile data from:', {
+                hasUserObject: !!userObjectStr,
+                hasUserData: !!userDataStr,
+                directPhotoUrl,
+                directMobileNumber
+            });
+            
+            let profile = {
+                name: '',
+                email: '',
+                username: '',
+                mobileNumber: '',
+                photoUrl: '',
+            };
+            
+            // Priority 1: User object from login response (most complete)
+            if (userObjectStr) {
+                try {
+                    const userObject = JSON.parse(userObjectStr);
+                    console.log('📋 [CandidateDashboard] User object from login:', userObject);
+                    profile = {
+                        name: userObject.name || '',
+                        email: userObject.email || '',
+                        username: userObject.username || '',
+                        mobileNumber: userObject.mobileNumber || '',
+                        photoUrl: userObject.photoUrl || '',
+                    };
+                } catch (e) {
+                    console.error('Error parsing userObject:', e);
+                }
+            }
+            
+            // Priority 2: Token payload (userData)
+            if (userDataStr && (!profile.photoUrl || !profile.mobileNumber)) {
+                try {
+                    const userData = JSON.parse(userDataStr);
+                    console.log('📋 [CandidateDashboard] Token payload data:', userData);
+                    profile = {
+                        name: profile.name || userData.name || '',
+                        email: profile.email || userData.email || '',
+                        username: profile.username || userData.username || '',
+                        mobileNumber: profile.mobileNumber || userData.mobileNumber || '',
+                        photoUrl: profile.photoUrl || userData.photoUrl || '',
+                    };
+                } catch (e) {
+                    console.error('Error parsing userData:', e);
+                }
+            }
+            
+            // Priority 3: Direct localStorage items
+            profile = {
+                name: profile.name || localStorage.getItem('name') || '',
+                email: profile.email || localStorage.getItem('email') || '',
+                username: profile.username || localStorage.getItem('username') || '',
+                mobileNumber: profile.mobileNumber || directMobileNumber || '',
+                photoUrl: profile.photoUrl || directPhotoUrl || '',
+            };
+            
+            console.log('📋 [CandidateDashboard] Final profile data:', profile);
+            setUserProfile(profile);
+
+            // Also load profile build result if available
             const storedProfile = localStorage.getItem('profileBuildResult');
             if (storedProfile) {
                 const parsedProfile = JSON.parse(storedProfile);
@@ -225,7 +295,13 @@ const AIDashboard = () => {
                             {/* Profile Image */}
                             <div className="relative flex-shrink-0">
                                 <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-full bg-gradient-to-br from-orange-400 to-yellow-500 p-1 shadow-2xl">
-                                    {profileData?.githubProfile?.avatar_url ? (
+                                    {userProfile?.photoUrl ? (
+                                        <img 
+                                            src={userProfile.photoUrl} 
+                                            alt="Profile" 
+                                            className="w-full h-full rounded-full object-cover"
+                                        />
+                                    ) : profileData?.githubProfile?.avatar_url ? (
                                         <img 
                                             src={profileData.githubProfile.avatar_url} 
                                             alt="Profile" 
@@ -233,7 +309,7 @@ const AIDashboard = () => {
                                         />
                                     ) : (
                                         <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-2xl sm:text-3xl lg:text-4xl font-bold text-orange-600 shadow-inner">
-                                            {(profileData?.githubProfile?.name || profileData?.githubProfile?.login || localStorage.getItem('username') || 'U')
+                                            {(userProfile?.name || profileData?.githubProfile?.name || profileData?.githubProfile?.login || localStorage.getItem('username') || 'U')
                                                 .substring(0, 2)
                                                 .toUpperCase()}
                                         </div>
@@ -254,7 +330,8 @@ const AIDashboard = () => {
                                 ) : (
                                     <>
                                         <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-orange-900 mb-2 break-words">
-                                            {profileData?.githubProfile?.name || 
+                                            {userProfile?.name || 
+                                             profileData?.githubProfile?.name || 
                                              profileData?.resumeData?.personal_info?.name || 
                                              profileData?.githubProfile?.login || 
                                              localStorage.getItem('username') || 
@@ -278,7 +355,8 @@ const AIDashboard = () => {
                                         <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700 text-xs sm:text-sm">
                                             <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
                                             <span className="truncate">
-                                                {profileData?.resumeData?.personal_info?.email || 
+                                                {userProfile?.email || 
+                                                 profileData?.resumeData?.personal_info?.email || 
                                                  profileData?.githubProfile?.email || 
                                                  localStorage.getItem('email') || 
                                                  'Not provided'}
@@ -287,7 +365,9 @@ const AIDashboard = () => {
                                         <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700 text-xs sm:text-sm">
                                             <Phone className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
                                             <span className="truncate">
-                                                {profileData?.resumeData?.personal_info?.phone || 'Not provided'}
+                                                {userProfile?.mobileNumber || 
+                                                 profileData?.resumeData?.personal_info?.phone || 
+                                                 'Not provided'}
                                             </span>
                                         </div>
                                         <div className="flex items-center justify-center md:justify-start gap-2 text-orange-700 text-xs sm:text-sm sm:col-span-2 md:col-span-1">
