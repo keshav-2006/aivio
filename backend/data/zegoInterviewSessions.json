@@ -97,5 +97,16 @@
     "activity_status": "inactive",
     "created_at": "2025-11-17T12:53:16.984Z",
     "updated_at": "2025-11-17T12:54:56.341Z"
+  },
+  {
+    "id": "1763452372552",
+    "interview_session_id": "691afad8f761e121ab33d92a_1763452336217",
+    "zego_digital_human_task_id": "532dfc54-5dea-464a-9afb-f31ec0955743",
+    "digital_human_id": "4e02cf13-c4e8-43a9-b1a5-d52fe6934e91",
+    "room_id": "interview_691afad8f761e121ab33d92a_1763452336217",
+    "stream_id": "dh_stream_1763452371931",
+    "activity_status": "inactive",
+    "created_at": "2025-11-18T07:52:52.552Z",
+    "updated_at": "2025-11-18T08:35:18.969Z"
   }
 ]

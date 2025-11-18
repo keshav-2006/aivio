@@ -3291,7 +3291,7 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
     }
     toast.info(mediaState.aiVolume ? "AI volume muted" : "AI volume unmuted");
   };
-
+  localStorage.setItem('timeLeft', timeLeft.toString());
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-200 via-yellow-200 to-orange-300 overflow-y-auto">
       {/* Custom CSS for beautiful ripple effects and Digital Human video */}
@@ -3410,6 +3410,8 @@ const StreamingInterview = ({ textOnly = false }: StreamingInterviewProps) => {
                   <Clock className={`w-3 h-3 sm:w-4 sm:h-4 text-white ${timeLeft <= 150 && timeLeft > 120 ? 'text-red-200' : ''}`} />
                   <div className={`font-mono text-xs sm:text-sm font-bold ${timeLeft <= 150 && timeLeft > 120 ? 'text-red-200 animate-pulse' : 'text-white'}`}>
                     {formatTime(timeLeft)}
+                    
+                    
                   </div>
                 </div>
               </div>

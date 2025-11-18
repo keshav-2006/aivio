@@ -254,19 +254,18 @@ const InterviewComplete = () => {
       <div className="flex items-center justify-center px-4 py-12">
         <Card className="w-full max-w-2xl bg-white/90 backdrop-blur-sm shadow-2xl border border-white/20">
           <CardHeader className="text-center pb-6">
-            <div className="w-40 h-40 mx-auto bg-gradient-to-r from-orange-500 to-yellow-500 rounded-full flex items-center justify-center mb-8 shadow-2xl border-4 border-yellow-400 animate-pulse">
-              <span className="text-[7rem] drop-shadow-lg"><Image src="/namastey.png" alt="namastey" width={100} height={100} className="w-28 h-28 object-contain justify-center align-middle" /></span>
+            <div className="w-40 h-40 mx-auto  rounded-full flex items-center justify-center mb-8 shadow-2xl border-4  ">
+              <span className="text-[7rem] drop-shadow-lg">🤝</span>
             </div>
-            <CardTitle className="text-3xl font-bold text-gray-800">
-              Thank You for Your  Interview!
-            </CardTitle>
+            <CardTitle className="text-3xl font-bold text-gray-800 font-['Poppins']">
+              Thank You {localStorage.getItem('name')} !            </CardTitle>
             
           </CardHeader>
 
           <CardContent className="space-y-8">
             {/* Status and Interview ID */}
             <div className="bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg p-6 border border-orange-200/50">
-              <h3 className="font-semibold text-gray-800 mb-4">📊 Interview Details</h3>
+              <h3 className="font-semibold text-gray-800 mb-4">Interview Details</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-gray-600">Status:</span>
@@ -280,10 +279,23 @@ const InterviewComplete = () => {
             </div>
 
 
+            <div className="flex justify-center">
+                <div className="relative max-w-xl w-full mx-auto">
+                  <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-300/40 via-blue-100/60 to-blue-200/40 blur opacity-60 pointer-events-none"></div>
+                  <div className="relative bg-gradient-to-br from-blue-50 via-blue-100 to-blue-200 border-2 border-blue-400 rounded-2xl px-8 py-6 text-center shadow-xl">
+                    <p className="text-blue-900 font-medium text-sm tracking-wide">
+                      Your interview is complete. Click on the <span className="font-bold text-blue-700">Generate Interview Report</span> button.<br />
+                      Hold your patience—our system is now analyzing your interview responses & preparing a detailed interview report.<br />
+                      Meanwhile, please fill up the interview self-assessment form below.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
 
             {/* Action Buttons */}
-            <div className="space-y-4">
-              <div className="flex justify-center">
+            <div className="space-y-4 space-x-4">
+              <div className="flex items-center justify-center -mt-4 px-6">
                 <Button
                   size="lg"
                   onClick={handleViewAnalysis}
@@ -302,6 +314,16 @@ const InterviewComplete = () => {
                     </>
                   )}
                 </Button>
+
+                 {/* Feedback Form Button */}
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={handleFeedbackForm}
+                className="min-w-[320px] min-h-[60px] text-lg font-bold border-2 rounded-xl border-orange-300 text-orange-700 hover:bg-orange-50 hover:border-orange-400 transition-all duration-300"
+              >
+                Open Feedback Form
+              </Button>
               </div>
 
               {/* Loading Message */}
@@ -317,28 +339,9 @@ const InterviewComplete = () => {
                 </div>
               )}
 
-              <div className="flex justify-center">
-                <div className="relative max-w-xl w-full mx-auto">
-                  <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-300/40 via-blue-100/60 to-blue-200/40 blur opacity-60 pointer-events-none"></div>
-                  <div className="relative bg-gradient-to-br from-blue-50 via-blue-100 to-blue-200 border-2 border-blue-400 rounded-2xl px-8 py-6 text-center shadow-xl">
-                    <p className="text-blue-900 font-medium text-sm tracking-wide">
-                      Your interview is complete. Click on the <span className="font-bold text-blue-700">Generate Interview Report</span> button.<br />
-                      Hold your patience—our system is now analyzing your interview responses & preparing a detailed interview report.<br />
-                      Meanwhile, please fill up the interview self-assessment form below.
-                    </p>
-                  </div>
-                </div>
-              </div>
+             
 
-              {/* Feedback Form Button */}
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={handleFeedbackForm}
-                className="w-full border-2 border-orange-300 text-orange-700 hover:bg-orange-50 hover:border-orange-400 transition-all duration-300"
-              >
-                📝 Open Self Assessment and Feedback Form
-              </Button>
+             
 
               
               
